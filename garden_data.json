@@ -1,0 +1,388 @@
+{
+  "version": 6,
+  "reference_garden_v1": true,
+  "xp": 895,
+  "streak": 1,
+  "last_care_date": "2026-12-21",
+  "dew_drops": 1,
+  "clock_offset_hours": 30,
+  "last_quest_date": "2026-12-21",
+  "last_chest_date": "2026-12-21",
+  "unlocked_badges": [
+    "first_sprout",
+    "hydration_hero",
+    "sunshine_seeker",
+    "quest_champion",
+    "plant_detective"
+  ],
+  "plants": [
+    {
+      "id": "5f5e11ab65",
+      "name": "Limon Ağacı",
+      "species": "Lemon tree",
+      "category": "tree",
+      "water": 39.2,
+      "sun": 91.7,
+      "sunlight_hours": 5.5,
+      "sunlight_need_hours": 6.0,
+      "care_actions": 2,
+      "care_log": [
+        {
+          "time": "2026-12-15T04:42:14",
+          "action": "Plant quiz",
+          "details": "Answered a daily plant-care question",
+          "temperature": 8.2,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-15T04:42:02",
+          "action": "Water",
+          "details": "Watered 5 buckets · hydration 0% → 100% at 8°C",
+          "temperature": 8.2,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T05:43:59",
+          "action": "Water",
+          "details": "Watered 1 bucket · hydration 64% → 86% at 10°C",
+          "temperature": 10.0,
+          "condition": "Clear sky"
+        }
+      ],
+      "last_environment_at": "2026-12-21T04:15:45",
+      "journal": [],
+      "quiz_date": "2026-12-15",
+      "quiz_answered": true,
+      "watering_frequency_days": 12,
+      "last_care_at": "2026-12-15T04:42:14"
+    },
+    {
+      "id": "1996b99260",
+      "name": "Qızılgül",
+      "species": "Rose",
+      "category": "flower",
+      "water": 0,
+      "sun": 91.7,
+      "sunlight_hours": 5.5,
+      "sunlight_need_hours": 6.0,
+      "care_actions": 9,
+      "care_log": [
+        {
+          "time": "2026-12-15T04:47:44",
+          "action": "Water",
+          "details": "Watered 3 glasses · hydration 0% → 69% at 8°C",
+          "temperature": 8.2,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-10T04:02:59",
+          "action": "Plant quiz",
+          "details": "Answered a daily plant-care question",
+          "temperature": 5.0,
+          "condition": "Rain"
+        },
+        {
+          "time": "2026-11-29T04:05:31",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:50",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:47",
+          "action": "Water",
+          "details": "Watered 1 glass · hydration 65% → 88% at 11°C",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:44",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:43",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:41",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:33",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-11-29T04:04:30",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 0% → 0% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        }
+      ],
+      "last_environment_at": "2026-12-21T04:15:45",
+      "journal": [],
+      "quiz_date": "2026-12-10",
+      "quiz_answered": true,
+      "last_care_at": "2026-12-15T04:47:44",
+      "watering_frequency_days": 5
+    },
+    {
+      "id": "reference-fern",
+      "species": "Boston fern",
+      "name": "Paporotnik",
+      "category": "potted",
+      "water": 98.1,
+      "sun": 100,
+      "sunlight_hours": 5.5,
+      "sunlight_need_hours": 4.0,
+      "care_actions": 5,
+      "care_log": [
+        {
+          "time": "2026-12-21T01:29:09",
+          "action": "Scan",
+          "details": "Scanned Boston fern · Healthy little tomato plant",
+          "temperature": 6.2,
+          "condition": "Clear sky"
+        },
+        {
+          "time": "2026-12-21T01:29:01",
+          "action": "Leaf check",
+          "details": "Looked over Paporotnik's leaves for dust.",
+          "temperature": 6.2,
+          "condition": "Clear sky"
+        },
+        {
+          "time": "2026-12-21T01:28:54",
+          "action": "Soil check",
+          "details": "Soil moisture is 100% for Paporotnik.",
+          "temperature": 6.2,
+          "condition": "Clear sky"
+        },
+        {
+          "time": "2026-12-21T01:28:48",
+          "action": "Garden",
+          "details": "Visited the yard and checked in with Paporotnik.",
+          "temperature": 6.2,
+          "condition": "Clear sky"
+        },
+        {
+          "time": "2026-12-21T01:28:20",
+          "action": "Water",
+          "details": "Watered 5 glasses · hydration 0% → 100% at 6°C",
+          "temperature": 6.2,
+          "condition": "Clear sky"
+        }
+      ],
+      "last_environment_at": "2026-12-21T04:15:45",
+      "journal": [],
+      "quiz_date": "",
+      "quiz_answered": false,
+      "watering_frequency_days": 7,
+      "last_care_at": "2026-12-21T01:29:09"
+    },
+    {
+      "id": "starter-aloe",
+      "species": "Aloe vera",
+      "name": "Aloye",
+      "water": 56.8,
+      "sun": 91.7,
+      "sunlight_hours": 5.5,
+      "care_actions": 21,
+      "category": "potted",
+      "sunlight_need_hours": 6.0,
+      "care_log": [
+        {
+          "time": "2026-12-18T03:35:45",
+          "action": "Water",
+          "details": "Watered 4 glasses · hydration 0% → 92% at 8°C",
+          "temperature": 8.2,
+          "condition": "Rain"
+        },
+        {
+          "time": "2026-12-15T03:28:47",
+          "action": "Plant quiz",
+          "details": "Answered a daily plant-care question",
+          "temperature": 8.6,
+          "condition": "Overcast"
+        },
+        {
+          "time": "2026-12-03T03:08:20",
+          "action": "Water",
+          "details": "Watered 1 glass · hydration 57% → 80% at 5°C",
+          "temperature": 5.2,
+          "condition": "Rain"
+        },
+        {
+          "time": "2026-11-29T04:03:01",
+          "action": "Sunlight",
+          "details": "Logged sunlight · 100% → 100% (0.0 estimated light hours)",
+          "temperature": 10.7,
+          "condition": "Partly cloudy"
+        }
+      ],
+      "last_environment_at": "2026-12-21T04:15:45",
+      "journal": [],
+      "quiz_date": "2026-12-15",
+      "quiz_answered": true,
+      "watering_frequency_days": 7,
+      "last_care_at": "2026-12-18T03:35:45"
+    },
+    {
+      "id": "reference-palm",
+      "species": "Palm tree",
+      "name": "Palma",
+      "category": "tree",
+      "water": 0,
+      "sun": 91.7,
+      "sunlight_hours": 5.5,
+      "sunlight_need_hours": 6.0,
+      "care_actions": 0,
+      "care_log": [],
+      "last_environment_at": "2026-12-21T04:15:45",
+      "journal": [],
+      "quiz_date": "",
+      "quiz_answered": false,
+      "watering_frequency_days": 12
+    },
+    {
+      "id": "86c50bb673",
+      "name": "Little Leaf",
+      "species": "Aloe vera",
+      "category": "potted",
+      "water": 0,
+      "sun": 91.7,
+      "sunlight_hours": 5.5,
+      "sunlight_need_hours": 6.0,
+      "care_actions": 0,
+      "care_log": [],
+      "journal": [],
+      "quiz_date": "",
+      "quiz_answered": false,
+      "last_environment_at": "2026-12-21T04:15:45",
+      "watering_frequency_days": 7
+    },
+    {
+      "id": "1bf3fe16dd",
+      "name": "Pamador",
+      "species": "Tomato plant",
+      "category": "potted",
+      "watering_frequency_days": 7,
+      "water": 63.1,
+      "sun": 91.7,
+      "sunlight_hours": 5.5,
+      "sunlight_need_hours": 6.0,
+      "care_actions": 0,
+      "care_log": [],
+      "journal": [],
+      "quiz_date": "",
+      "quiz_answered": false,
+      "last_environment_at": "2026-12-21T04:15:45"
+    }
+  ],
+  "selected_plant_id": "starter-aloe",
+  "daily_quests": {
+    "garden_visit": true,
+    "soil_check": true,
+    "leaf_dust": true
+  },
+  "discovered_plants": [
+    "Tomato plant"
+  ],
+  "plant_cards": [
+    {
+      "species": "Tomato plant",
+      "difficulty": "Growing · ★★",
+      "fact": "Tomatoes are fruits, but cooks often use them like vegetables."
+    }
+  ],
+  "garden_decor": [
+    "colorful_pots",
+    "leaf_tags",
+    "butterflies",
+    "lanterns"
+  ],
+  "reminders": [
+    {
+      "id": "morning-water",
+      "title": "Morning plant check",
+      "time": "08:00",
+      "repeat": "daily",
+      "target": "active",
+      "enabled": true,
+      "created": "2026-11-18",
+      "last_done": ""
+    },
+    {
+      "id": "afternoon-soil",
+      "title": "Check the soil",
+      "time": "16:00",
+      "repeat": "weekends",
+      "target": "active",
+      "enabled": true,
+      "created": "2026-11-18",
+      "last_done": ""
+    }
+  ],
+  "last_scan": {
+    "species": "Tomato plant",
+    "fact": "Tomatoes are fruits, but cooks often use them like vegetables.",
+    "diagnosis": "Healthy little tomato plant",
+    "mission": "Keep the soil lightly moist and give it a sunny spot each day.",
+    "difficulty": "Growing · ★★"
+  },
+  "scan_history": [
+    {
+      "id": "0fe592417220",
+      "name": "Tomato",
+      "species": "Tomato plant",
+      "category": "potted",
+      "scanned_at": "2026-12-21T01:29:09",
+      "fact": "Tomatoes are fruits, but cooks often use them like vegetables.",
+      "diagnosis": "Healthy little tomato plant",
+      "mission": "Keep the soil lightly moist and give it a sunny spot each day.",
+      "difficulty": "Growing · ★★"
+    }
+  ],
+  "weather_location": {
+    "name": "Baku, Baku City, Azerbaijan",
+    "latitude": 40.37767,
+    "longitude": 49.89201
+  },
+  "weather": {
+    "temperature": 4.7,
+    "wind_speed": 6.9,
+    "is_day": false,
+    "sunrise": "2026-12-19T07:58",
+    "sunset": "2026-12-19T17:16",
+    "humidity": 80.0,
+    "weather_code": 0,
+    "condition": "Clear sky",
+    "cloud_cover": 0.0,
+    "precipitation": 0.0,
+    "sunshine_hours": 7.1,
+    "daylight_hours": 9.3,
+    "forecast_weather_code": 2,
+    "forecast_temperature_max": 7.1,
+    "observed_at": "2026-12-19T22:00",
+    "is_live": true
+  }
+}

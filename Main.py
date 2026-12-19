@@ -1,0 +1,2797 @@
+"""Plant — a cozy, weather-aware garden game built with modern Flet."""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import math
+import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import flet as ft
+
+
+APP_NAME = "Greeny Lab"
+GREEN = "#2E7D32"
+DEEP_GREEN = "#1B5E20"
+LEAF = "#E8F5E9"
+PALE_GREEN = "#F1F8F2"
+CREAM = "#F9FBF9"
+INK = "#263B2B"
+MUTED = "#718076"
+WHITE = "#FFFFFF"
+ORANGE = "#FBC02D"
+BLUE = "#42A5F5"
+RED = "#DE5B53"
+
+QUESTS = [
+    {"id": "garden_visit", "title": "Visit your garden", "detail": "Say hello to your plants", "xp": 10, "icon": "🌱", "action": "Visit"},
+    {"id": "soil_check", "title": "Check the soil", "detail": "Check one plant's soil moisture", "xp": 15, "icon": "🪴", "action": "Check soil"},
+    {"id": "leaf_dust", "title": "Inspect a leaf", "detail": "Give a leaf a gentle dust check", "xp": 15, "icon": "🍃", "action": "Inspect"},
+]
+
+BADGE_INFO = {
+    "first_sprout": ("First Sprout", "Your garden has its very first plant.", "🌱"),
+    "hydration_hero": ("Hydration Hero", "You gave a plant a drink.", "💧"),
+    "sunshine_seeker": ("Sun Friend", "Your garden synced with a live sunlight forecast.", "☀️"),
+    "plant_detective": ("First Scan", "You scanned your first leaf.", "🔎"),
+    "seven_day_star": ("7-Day Streak Star", "Seven days of thoughtful plant care!", "⭐"),
+    "quest_champion": ("Quest Champion", "You finished all of today's mini-quests.", "🏆"),
+    "five_plants_collected": ("5 Plants Collected", "You discovered five different plants with the scanner.", "📚"),
+}
+
+GARDEN_DECOR = [
+    {"id": "colorful_pots", "name": "Colorful pots", "detail": "A cheerful pot color for every plant.", "icon": "🪴", "cost": 40},
+    {"id": "leaf_tags", "name": "Leaf tags", "detail": "Tiny name tags for your garden friends.", "icon": "🏷️", "cost": 55},
+    {"id": "butterflies", "name": "Butterflies", "detail": "A few fluttery visitors for the yard.", "icon": "🦋", "cost": 80},
+    {"id": "lanterns", "name": "Garden lanterns", "detail": "Little warm lights along the grass.", "icon": "🏮", "cost": 100},
+]
+
+SAMPLES = {
+    "monstera": {
+        "species": "Monstera deliciosa",
+        "fact": "Its leaf holes help wind pass through in tropical forests!",
+        "diagnosis": "Looking leafy and happy",
+        "mission": "Give it bright, indirect light. Water when the top of the soil feels dry.",
+        "difficulty": "Gentle · ★",
+    },
+    "tomato": {
+        "species": "Tomato plant",
+        "fact": "Tomatoes are fruits, but cooks often use them like vegetables.",
+        "diagnosis": "Healthy little tomato plant",
+        "mission": "Keep the soil lightly moist and give it a sunny spot each day.",
+        "difficulty": "Growing · ★★",
+    },
+    "fern": {
+        "species": "Boston fern",
+        "fact": "Ferns are ancient plants that grow from tiny spores instead of seeds.",
+        "diagnosis": "A little dry around the edges",
+        "mission": "Water the soil gently and move your fern away from hot, direct sun.",
+        "difficulty": "Gentle · ★",
+    },
+}
+
+CATEGORY_LABELS = {
+    "potted": "Potted plant",
+    "flower": "Flower",
+    "herb": "Herb",
+    "tree": "Tree",
+}
+
+REFERENCE_PLANTS = [
+    {"id": "reference-lemon", "species": "Lemon tree", "name": "Limon Ağacı", "category": "tree"},
+    {"id": "reference-rose", "species": "Rose", "name": "Qızılgül", "category": "flower"},
+    {"id": "reference-fern", "species": "Boston fern", "name": "Paporotnik", "category": "potted"},
+    {"id": "starter-aloe", "species": "Aloe vera", "name": "Aloye", "category": "potted"},
+    {"id": "reference-palm", "species": "Palm tree", "name": "Palma", "category": "tree"},
+]
+
+DEFAULT_LOCATION = {"name": "Baku, Azerbaijan", "latitude": 40.4093, "longitude": 49.8671}
+DEFAULT_WEATHER: dict[str, Any] = {
+    "temperature": None,
+    "wind_speed": None,
+    "is_day": None,
+    "sunrise": None,
+    "sunset": None,
+    "humidity": None,
+    "weather_code": None,
+    "condition": "Waiting for live weather",
+    "cloud_cover": None,
+    "precipitation": 0.0,
+    "sunshine_hours": None,
+    "daylight_hours": None,
+    "forecast_weather_code": None,
+    "forecast_temperature_max": None,
+    "observed_at": "",
+    "is_live": False,
+}
+
+
+def local_now() -> datetime:
+    return datetime.now().astimezone().replace(tzinfo=None, microsecond=0)
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def category_for_species(species: str) -> str:
+    name = species.lower()
+    if any(word in name for word in ("tree", "apple", "citrus", "lemon", "olive", "oak", "maple", "fig", "mango", "orange tree")):
+        return "tree"
+    if any(word in name for word in ("rose", "daisy", "marigold", "sunflower", "orchid", "hibiscus", "tulip", "flower")):
+        return "flower"
+    if any(word in name for word in ("basil", "mint", "rosemary", "parsley", "thyme", "oregano", "cilantro", "herb")):
+        return "herb"
+    return "potted"
+
+
+def default_watering_frequency_days(category: str) -> int:
+    return {"tree": 12, "flower": 5, "herb": 3, "potted": 7}.get(category, 7)
+
+
+def plant_sprite_name(plant: dict[str, Any]) -> str:
+    category = plant.get("category", "potted")
+    species = str(plant.get("species", "")).lower()
+    name = str(plant.get("name", "")).lower()
+    if "lemon" in species or "limon" in name:
+        return "lemon_tree"
+    if "palm" in species or "palma" in name:
+        return "palm"
+    if "rose" in species or "qızılgül" in name:
+        return "rose"
+    if "fern" in species or "paporotnik" in name:
+        return "fern"
+    if "aloe" in species or "aloye" in name:
+        return "aloe"
+    if category == "tree":
+        return "tree"
+    if category == "flower":
+        return "flower"
+    if category == "herb":
+        return "herb"
+    if "cactus" in species:
+        return "aloe"
+    if "monstera" in species:
+        return "monstera"
+    return "leafy"
+
+
+def sunlight_need_for(plant: dict[str, Any]) -> float:
+    if plant.get("sunlight_need_hours"):
+        return float(plant["sunlight_need_hours"])
+    species = str(plant.get("species", "")).lower()
+    if "fern" in species:
+        return 4.0
+    if "monstera" in species:
+        return 5.0
+    if "aloe" in species or "tomato" in species:
+        return 6.0
+    return {"tree": 6.0, "flower": 6.0, "herb": 5.5, "potted": 5.0}.get(plant.get("category", "potted"), 5.0)
+
+
+def daily_forecast_sunlight_hours(weather: dict[str, Any]) -> float | None:
+    """Estimate usable light from the live daily forecast and current air conditions."""
+    if not weather.get("is_live"):
+        return None
+
+    daylight = weather.get("daylight_hours")
+    sunshine = weather.get("sunshine_hours")
+    if sunshine is None:
+        if daylight is None:
+            return None
+        cloud = clamp(float(weather.get("cloud_cover") or 50), 0, 100)
+        sunshine = float(daylight) * (1 - cloud / 100)
+
+    daylight = max(0.1, float(daylight if daylight is not None else 12.0))
+    code = weather.get("forecast_weather_code", weather.get("weather_code"))
+    code_factor = 1.0
+    if code is not None:
+        code = int(code)
+        if code == 0:
+            code_factor = 1.0
+        elif code == 1:
+            code_factor = 0.94
+        elif code == 2:
+            code_factor = 0.84
+        elif code == 3:
+            code_factor = 0.72
+        elif code in (45, 48):
+            code_factor = 0.62
+        elif 51 <= code <= 67 or 80 <= code <= 82:
+            code_factor = 0.58
+        elif 71 <= code <= 86:
+            code_factor = 0.5
+        elif code >= 95:
+            code_factor = 0.42
+
+    cloud = clamp(float(weather.get("cloud_cover") if weather.get("cloud_cover") is not None else 50), 0, 100)
+    cloud_factor = 1 - cloud / 100
+    sky_factor = clamp(code_factor * 0.78 + cloud_factor * 0.22, 0.4, 1.0)
+    current_temp = float(weather.get("temperature") if weather.get("temperature") is not None else 20)
+    forecast_high = weather.get("forecast_temperature_max")
+    air_temp = 0.65 * current_temp + 0.35 * float(forecast_high if forecast_high is not None else current_temp)
+    warmth_factor = clamp(1 + (air_temp - 20) * 0.008, 0.78, 1.12)
+    usable_hours = min(daylight, max(0.0, float(sunshine)) * sky_factor * warmth_factor)
+    return round(usable_hours, 1)
+
+
+def reference_plant_record(definition: dict[str, str], now: datetime) -> dict[str, Any]:
+    plant = dict(definition)
+    needed_hours = sunlight_need_for(plant)
+    plant.update({
+        "water": 48.0,
+        "sun": 50.0,
+        "sunlight_hours": round(needed_hours * 0.5, 1),
+        "sunlight_need_hours": needed_hours,
+        "watering_frequency_days": default_watering_frequency_days(plant.get("category", "potted")),
+        "care_actions": 0,
+        "care_log": [],
+        "last_environment_at": now.isoformat(),
+    })
+    if plant["id"] == "starter-aloe":
+        plant["water"] = 45.0
+        plant["care_actions"] = 2
+    return plant
+
+
+def migrate_reference_plants(plants: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
+    """Shape the first saved garden into the five illustrated reference plants while keeping each saved record."""
+    existing_by_name = {str(plant.get("name", "")): plant for plant in plants}
+    reference_names = {definition["name"] for definition in REFERENCE_PLANTS}
+    if reference_names.issubset(existing_by_name):
+        ordered = [existing_by_name[definition["name"]] for definition in REFERENCE_PLANTS]
+        extras = [plant for plant in plants if plant.get("name") not in reference_names]
+        return ordered + extras
+
+    available = list(plants)
+    assigned: dict[str, dict[str, Any]] = {}
+
+    def take(predicate: Any) -> dict[str, Any] | None:
+        for index, plant in enumerate(available):
+            if predicate(plant):
+                return available.pop(index)
+        return None
+
+    assigned["aloe"] = take(lambda plant: "aloe" in str(plant.get("species", "")).lower())
+    assigned["rose"] = take(lambda plant: "rose" in str(plant.get("species", "")).lower())
+    assigned["lemon"] = take(lambda plant: any(word in str(plant.get("species", "")).lower() for word in ("lemon", "citrus")))
+    for key in ("rose", "lemon"):
+        if assigned[key] is None and available:
+            assigned[key] = available.pop(0)
+
+    result: list[dict[str, Any]] = []
+    for definition in REFERENCE_PLANTS:
+        key = {"reference-lemon": "lemon", "reference-rose": "rose", "starter-aloe": "aloe"}.get(definition["id"])
+        saved = assigned.get(key) if key else None
+        if saved is None:
+            saved = reference_plant_record(definition, now)
+        else:
+            old_sun = clamp(float(saved.get("sun", 50)), 0, 100)
+            needed_hours = sunlight_need_for(definition)
+            saved.update({
+                "species": definition["species"],
+                "name": definition["name"],
+                "category": definition["category"],
+                "sunlight_need_hours": needed_hours,
+                "sunlight_hours": round(needed_hours * old_sun / 100, 1),
+            })
+        result.append(saved)
+    result.extend(available)
+    return result
+
+
+def weather_description(code: int | None) -> tuple[str, str]:
+    if code is None:
+        return "Weather available", "🌤️"
+    if code == 0:
+        return "Clear sky", "☀️"
+    if code == 1:
+        return "Mostly clear", "🌤️"
+    if code == 2:
+        return "Partly cloudy", "⛅"
+    if code == 3:
+        return "Overcast", "☁️"
+    if code in (45, 48):
+        return "Foggy", "🌫️"
+    if 51 <= code <= 57:
+        return "Drizzle", "🌦️"
+    if 61 <= code <= 67 or 80 <= code <= 82:
+        return "Rain", "🌧️"
+    if 71 <= code <= 77 or 85 <= code <= 86:
+        return "Snow", "❄️"
+    if code >= 95:
+        return "Thunderstorm", "⛈️"
+    return "Clouds and sun", "🌥️"
+
+
+def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
+    """Fetch current conditions and the full daily sunlight forecast."""
+    params = urllib.parse.urlencode({
+        "latitude": latitude,
+        "longitude": longitude,
+        "current": "temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,is_day",
+        "daily": "weather_code,sunshine_duration,daylight_duration,temperature_2m_max,sunrise,sunset",
+        "wind_speed_unit": "kmh",
+        "timezone": "auto",
+        "forecast_days": 1,
+    })
+    request = urllib.request.Request(
+        f"https://api.open-meteo.com/v1/forecast?{params}",
+        headers={"User-Agent": "PlantGarden/1.0 (Flet app)"},
+    )
+    with urllib.request.urlopen(request, timeout=9) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    current = payload["current"]
+    daily = payload.get("daily", {})
+    code_value = current.get("weather_code")
+    code = int(code_value) if code_value is not None else None
+    condition, _ = weather_description(code)
+    forecast_code_values = daily.get("weather_code") or []
+    forecast_code = int(forecast_code_values[0]) if forecast_code_values and forecast_code_values[0] is not None else code
+
+    def daily_hours(field: str) -> float | None:
+        values = daily.get(field) or []
+        return round(float(values[0]) / 3600, 1) if values and values[0] is not None else None
+
+    def daily_value(field: str) -> float | None:
+        values = daily.get(field) or []
+        return float(values[0]) if values and values[0] is not None else None
+
+    def daily_time(field: str) -> str | None:
+        values = daily.get(field) or []
+        return str(values[0]) if values and values[0] is not None else None
+
+    return {
+        "temperature": float(current["temperature_2m"]),
+        "wind_speed": float(current.get("wind_speed_10m", 0)),
+        "is_day": bool(int(current["is_day"])) if current.get("is_day") is not None else None,
+        "sunrise": daily_time("sunrise"),
+        "sunset": daily_time("sunset"),
+        "humidity": float(current.get("relative_humidity_2m", 50)),
+        "weather_code": code,
+        "condition": condition,
+        "cloud_cover": float(current.get("cloud_cover", 50)),
+        "precipitation": float(current.get("precipitation", 0)),
+        "sunshine_hours": daily_hours("sunshine_duration"),
+        "daylight_hours": daily_hours("daylight_duration"),
+        "forecast_weather_code": forecast_code,
+        "forecast_temperature_max": daily_value("temperature_2m_max"),
+        "observed_at": str(current.get("time", "")),
+        "is_live": True,
+    }
+
+
+def geocode_place(place: str) -> dict[str, Any] | None:
+    params = urllib.parse.urlencode({"name": place, "count": 1, "language": "en", "format": "json"})
+    request = urllib.request.Request(
+        f"https://geocoding-api.open-meteo.com/v1/search?{params}",
+        headers={"User-Agent": "PlantGarden/1.0 (Flet app)"},
+    )
+    with urllib.request.urlopen(request, timeout=8) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    matches = payload.get("results") or []
+    if not matches:
+        return None
+    result = matches[0]
+    label = ", ".join(part for part in (result.get("name"), result.get("admin1"), result.get("country")) if part)
+    return {"name": label or place, "latitude": float(result["latitude"]), "longitude": float(result["longitude"])}
+
+
+def create_default_data(now: datetime) -> dict[str, Any]:
+    today = now.date().isoformat()
+    return {
+        "version": 6,
+        "reference_garden_v1": True,
+        "xp": 140,
+        "streak": 3,
+        "last_care_date": (now.date() - timedelta(days=1)).isoformat(),
+        "dew_drops": 0,
+        "clock_offset_hours": 0,
+        "last_quest_date": today,
+        "last_chest_date": "",
+        "unlocked_badges": ["first_sprout"],
+        "plants": [reference_plant_record(definition, now) for definition in REFERENCE_PLANTS],
+        "selected_plant_id": "starter-aloe",
+        "daily_quests": {quest["id"]: False for quest in QUESTS},
+        "discovered_plants": [],
+        "plant_cards": [],
+        "garden_decor": [],
+        "reminders": [
+            {"id": "morning-water", "title": "Morning plant check", "time": "08:00", "repeat": "daily", "target": "selected", "enabled": True, "created": today, "last_done": ""},
+            {"id": "afternoon-soil", "title": "Check the soil", "time": "16:00", "repeat": "weekends", "target": "selected", "enabled": True, "created": today, "last_done": ""},
+        ],
+        "last_scan": None,
+        "scan_history": [],
+        "weather_location": dict(DEFAULT_LOCATION),
+        "weather": dict(DEFAULT_WEATHER),
+    }
+
+
+class GardenStore:
+    """Atomic JSON persistence with a migration from the older companion schema."""
+
+    def __init__(self) -> None:
+        data_dir = Path(os.environ.get("FLET_APP_STORAGE_DATA", Path(__file__).resolve().parent))
+        self.path = data_dir / "garden_data.json"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.data = self.load()
+
+    def load(self) -> dict[str, Any]:
+        if not self.path.exists():
+            self.data = create_default_data(local_now())
+            self.save()
+            return self.data
+        try:
+            with self.path.open("r", encoding="utf-8") as file:
+                loaded = json.load(file)
+            if not isinstance(loaded, dict):
+                raise ValueError("Garden save must be a JSON object")
+            now = local_now()
+            base = create_default_data(now)
+            base.update(loaded)
+            if not isinstance(base.get("plants"), list) or not base["plants"]:
+                base["plants"] = create_default_data(now)["plants"]
+            legacy_stamp = str(loaded.get("last_simulated_at") or loaded.get("last_environment_at") or now.isoformat())
+            normalized_plants: list[dict[str, Any]] = []
+            for index, original in enumerate(base["plants"]):
+                if not isinstance(original, dict):
+                    continue
+                plant = dict(original)
+                plant.setdefault("id", f"plant-{index + 1}")
+                plant.setdefault("species", "Green plant")
+                plant.setdefault("name", plant["species"])
+                plant["category"] = plant.get("category") if plant.get("category") in CATEGORY_LABELS else category_for_species(plant["species"])
+                try:
+                    frequency_days = int(plant.get("watering_frequency_days", default_watering_frequency_days(plant["category"])))
+                except (TypeError, ValueError):
+                    frequency_days = default_watering_frequency_days(plant["category"])
+                plant["watering_frequency_days"] = max(1, min(30, frequency_days))
+                plant["water"] = clamp(float(plant.get("water", 45)), 0, 100)
+                plant["sun"] = clamp(float(plant.get("sun", 50)), 0, 100)
+                plant.setdefault("sunlight_hours", round(sunlight_need_for(plant) * plant["sun"] / 100, 1))
+                plant.setdefault("sunlight_need_hours", sunlight_need_for(plant))
+                plant.pop("sunlight_day", None)
+                plant.setdefault("care_actions", 0)
+                if not isinstance(plant.get("care_log"), list):
+                    plant["care_log"] = []
+                if not isinstance(plant.get("journal"), list):
+                    plant["journal"] = []
+                plant.setdefault("quiz_date", "")
+                plant.setdefault("quiz_answered", False)
+                plant.setdefault("last_environment_at", legacy_stamp)
+                normalized_plants.append(plant)
+            if not normalized_plants:
+                normalized_plants = create_default_data(now)["plants"]
+            if not loaded.get("reference_garden_v1"):
+                normalized_plants = migrate_reference_plants(normalized_plants, now)
+            base["reference_garden_v1"] = True
+            base["plants"] = normalized_plants
+            valid_ids = {plant["id"] for plant in normalized_plants}
+            base["selected_plant_id"] = loaded.get("selected_plant_id") or loaded.get("active_plant_id")
+            if base["selected_plant_id"] not in valid_ids:
+                base["selected_plant_id"] = normalized_plants[0]["id"]
+            if not isinstance(base.get("reminders"), list):
+                base["reminders"] = []
+            loaded_quests = base.get("daily_quests")
+            loaded_quests = loaded_quests if isinstance(loaded_quests, dict) else {}
+            base["daily_quests"] = {quest["id"]: bool(loaded_quests.get(quest["id"], False)) for quest in QUESTS}
+            discovered = loaded.get("discovered_plants", [])
+            base["discovered_plants"] = list(dict.fromkeys(str(item) for item in discovered if item))[:20] if isinstance(discovered, list) else []
+            saved_cards = loaded.get("plant_cards", [])
+            base["plant_cards"] = [
+                {"species": str(item.get("species", "Mystery plant")), "difficulty": str(item.get("difficulty", "Gentle")), "fact": str(item.get("fact", "Every plant has its own way of growing."))}
+                for item in saved_cards if isinstance(item, dict)
+            ][:20] if isinstance(saved_cards, list) else []
+            history = loaded.get("scan_history", [])
+            normalized_history: list[dict[str, Any]] = []
+            if isinstance(history, list):
+                for item in history:
+                    if not isinstance(item, dict) or not str(item.get("species", "")).strip():
+                        continue
+                    species = str(item.get("species", "Mystery plant"))[:100]
+                    category = item.get("category") if item.get("category") in CATEGORY_LABELS else category_for_species(species)
+                    normalized_history.append({
+                        "id": str(item.get("id") or uuid.uuid4().hex[:12]),
+                        "name": str(item.get("name") or species.split()[0])[:48],
+                        "species": species,
+                        "category": category,
+                        "scanned_at": str(item.get("scanned_at") or "")[:40],
+                        "fact": str(item.get("fact") or "A new plant discovered in the garden.")[:280],
+                        "diagnosis": str(item.get("diagnosis") or "Plant clues collected.")[:280],
+                        "mission": str(item.get("mission") or "Keep observing its leaves.")[:280],
+                        "difficulty": str(item.get("difficulty") or "Growing · ★★")[:48],
+                    })
+            if not normalized_history:
+                legacy_results = loaded.get("plant_cards", []) if isinstance(loaded.get("plant_cards"), list) else []
+                last_scan = loaded.get("last_scan")
+                if isinstance(last_scan, dict):
+                    legacy_results = [last_scan, *legacy_results]
+                seen_species: set[str] = set()
+                for item in legacy_results:
+                    if not isinstance(item, dict) or not str(item.get("species", "")).strip():
+                        continue
+                    species = str(item["species"]).strip()
+                    if species.casefold() in seen_species:
+                        continue
+                    seen_species.add(species.casefold())
+                    normalized_history.append({
+                        "id": uuid.uuid4().hex[:12], "name": species.split()[0], "species": species,
+                        "category": category_for_species(species), "scanned_at": "",
+                        "fact": str(item.get("fact") or "A plant previously discovered in your garden."),
+                        "diagnosis": str(item.get("diagnosis") or "Plant clues collected."),
+                        "mission": str(item.get("mission") or "Keep observing its leaves."),
+                        "difficulty": str(item.get("difficulty") or "Growing · ★★"),
+                    })
+            base["scan_history"] = normalized_history[:100]
+            decor = loaded.get("garden_decor", [])
+            valid_decor = {item["id"] for item in GARDEN_DECOR}
+            base["garden_decor"] = list(dict.fromkeys(item for item in decor if item in valid_decor)) if isinstance(decor, list) else []
+            saved_badges = base.get("unlocked_badges")
+            base["unlocked_badges"] = [key for key in saved_badges if key in BADGE_INFO] if isinstance(saved_badges, list) else []
+            location = loaded.get("weather_location")
+            if not isinstance(location, dict) or "latitude" not in location or "longitude" not in location:
+                base["weather_location"] = dict(DEFAULT_LOCATION)
+            weather = loaded.get("weather")
+            if not isinstance(weather, dict):
+                base["weather"] = dict(DEFAULT_WEATHER)
+            else:
+                merged_weather = dict(DEFAULT_WEATHER)
+                merged_weather.update(weather)
+                for retired_field in ("solar_radiation", "forecast_temperature_min"):
+                    merged_weather.pop(retired_field, None)
+                base["weather"] = merged_weather
+            # Drop fields retired by the plant-profile migration.
+            for key in ("unlocked_pets", "active_pet", "pet_bond", "last_feed_date", "active_plant_id", "last_simulated_at"):
+                base.pop(key, None)
+            base.pop("last_environment_at", None)
+            base.pop("seed_chests", None)
+            base["version"] = 6
+            self.data = base
+            return base
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            try:
+                damaged = self.path.with_suffix(".json.broken")
+                if not damaged.exists():
+                    self.path.replace(damaged)
+            except OSError:
+                pass
+            self.data = create_default_data(local_now())
+            self.save()
+            return self.data
+
+    def save(self) -> None:
+        temp = self.path.with_suffix(".json.tmp")
+        try:
+            with temp.open("w", encoding="utf-8") as file:
+                json.dump(self.data, file, ensure_ascii=False, indent=2)
+            temp.replace(self.path)
+        except OSError:
+            try:
+                temp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def app_button(
+    label: str,
+    on_click: Any,
+    *,
+    icon: Any = None,
+    bgcolor: str = GREEN,
+    color: str = WHITE,
+    expand: bool = False,
+    disabled: bool = False,
+) -> ft.Button:
+    def hover(e: Any) -> None:
+        e.control.scale = 1.035 if e.data == "true" and not disabled else 1.0
+        e.control.update()
+
+    return ft.Button(
+        content=label,
+        icon=icon,
+        on_click=on_click,
+        on_hover=hover,
+        bgcolor=bgcolor,
+        color=color,
+        expand=expand,
+        disabled=disabled,
+        elevation=1 if bgcolor == GREEN else 0,
+        animate_scale=ft.Animation(180, ft.AnimationCurve.EASE_OUT_BACK),
+        style=ft.ButtonStyle(
+            shape=ft.RoundedRectangleBorder(radius=16),
+            padding=ft.Padding.symmetric(horizontal=15, vertical=11),
+            overlay_color="#183B7A45",
+        ),
+    )
+
+
+def text(value: str, size: int = 14, color: str = INK, bold: bool = False, **kwargs: Any) -> ft.Text:
+    return ft.Text(
+        value,
+        size=size,
+        color=color,
+        font_family="Trebuchet MS",
+        font_family_fallback=["Roboto", "Arial"],
+        weight=ft.FontWeight.W_700 if bold else ft.FontWeight.W_400,
+        **kwargs,
+    )
+
+
+def panel(content: ft.Control, *, bgcolor: str = WHITE, padding: int = 16, margin: Any = None) -> ft.Container:
+    def hover(e: Any) -> None:
+        e.control.scale = 1.012 if e.data == "true" else 1.0
+        e.control.update()
+
+    return ft.Container(
+        content=content,
+        bgcolor=bgcolor,
+        padding=padding,
+        margin=margin,
+        border=ft.Border.all(1, "#E5EEE4"),
+        border_radius=24,
+        animate_scale=ft.Animation(190, ft.AnimationCurve.EASE_OUT),
+        on_hover=hover,
+        shadow=ft.BoxShadow(blur_radius=20, color="#183C2913", offset=(0, 6)),
+    )
+
+
+def progress_bar(value: float, color: str, bgcolor: str = "#E9EEE6", *, width: float | None = None) -> ft.Control:
+    fraction = clamp(value / 100, 0, 1)
+    filled = max(1, round(fraction * 100))
+    remainder = max(1, 100 - filled)
+    return ft.Row(
+        expand=width is None,
+        width=width,
+        height=11,
+        spacing=3,
+        controls=[
+            ft.Container(expand=filled, height=11, bgcolor=color, border_radius=9, animate_size=ft.Animation(520, ft.AnimationCurve.EASE_OUT)),
+            ft.Container(expand=remainder, height=11, bgcolor=bgcolor, border_radius=9, animate_size=ft.Animation(520, ft.AnimationCurve.EASE_OUT)),
+        ],
+    )
+
+
+def meter_color(value: float, *, water: bool) -> str:
+    if value < 25:
+        return RED
+    if water:
+        return ORANGE if value > 90 else BLUE
+    return ORANGE
+
+
+def plant_sprite(plant: dict[str, Any], width: int, height: int) -> ft.Image:
+    sprite = plant_sprite_name(plant)
+    return ft.Image(
+        src=f"plants/{sprite}.png",
+        width=width,
+        height=height,
+        fit=ft.BoxFit.CONTAIN,
+        filter_quality=ft.FilterQuality.HIGH,
+        cache_width=width * 2,
+        cache_height=height * 2,
+        gapless_playback=True,
+        fade_in_animation=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
+        semantics_label=f"Illustration of {plant.get('species', 'a green plant')}",
+        error_content=ft.Container(
+            width=width,
+            height=height,
+            alignment=ft.Alignment.CENTER,
+            content=ft.Icon(ft.Icons.SPA_OUTLINED, size=min(width, height) * 0.56, color=GREEN),
+        ),
+    )
+
+
+def main(page: ft.Page) -> None:
+    page.title = "Greeny Lab — My Cozy Garden"
+    page.padding = 0
+    page.bgcolor = "#F3F7F1"
+    page.theme = ft.Theme(
+        color_scheme_seed=GREEN,
+        font_family="Trebuchet MS",
+        use_material3=True,
+        visual_density=ft.VisualDensity.COMFORTABLE,
+    )
+    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+    page.spacing = 0
+    try:
+        page.window.width = 430
+        page.window.height = 840
+        page.window.min_width = 390
+        page.window.min_height = 680
+    except (AttributeError, TypeError):
+        pass
+
+    store = GardenStore()
+    data = store.data
+    current_tab = 0
+    active_plant_id: str | None = None
+    selected_sample = "monstera"
+    selected_image: bytes | None = None
+    selected_image_name = ""
+    scan_result: dict[str, str] | None = data.get("last_scan")
+    garden_preview_mode = "auto"
+    scan_busy = False
+    weather_busy = False
+    scan_source = "Offline plant clues"
+    plant_reactions: dict[str, str] = {}
+    plant_motion_nodes: dict[str, ft.Container] = {}
+    reaction_bubbles: dict[str, ft.Container] = {}
+    reaction_labels: dict[str, ft.Text] = {}
+    reaction_sparkles: dict[str, ft.Container] = {}
+    watering_splashes: dict[str, ft.Container] = {}
+    watering_sessions: dict[str, dict[str, Any]] = {}
+    hydration_fill_nodes: dict[str, ft.Container] = {}
+    hydration_percent_nodes: dict[str, ft.Text] = {}
+    watering_feedback_nodes: dict[str, ft.Text] = {}
+    yard_motion_nodes: dict[str, ft.Container] = {}
+    weather_scene_nodes: dict[str, Any] = {}
+    journal_target_id: str | None = None
+    journal_pending_photo: tuple[str, bytes] | None = None
+
+    def clock_now() -> datetime:
+        return local_now() + timedelta(hours=float(data.get("clock_offset_hours", 0)))
+
+    def get_plant(plant_id: str | None = None) -> dict[str, Any]:
+        wanted = plant_id or data.get("selected_plant_id")
+        found = next((plant for plant in data["plants"] if plant.get("id") == wanted), None)
+        if found:
+            return found
+        data["selected_plant_id"] = data["plants"][0]["id"]
+        return data["plants"][0]
+
+    def get_weather() -> dict[str, Any]:
+        return data.get("weather") or dict(DEFAULT_WEATHER)
+
+    def garden_weather_state() -> tuple[bool, bool]:
+        weather = get_weather()
+        mode = garden_preview_mode
+        if mode == "day":
+            return False, False
+        if mode == "evening":
+            return True, False
+        if mode == "rain":
+            return False, True
+
+        is_day = weather.get("is_day")
+        if is_day is not None:
+            night = not bool(is_day)
+        else:
+            try:
+                sunrise = datetime.fromisoformat(str(weather.get("sunrise")))
+                sunset = datetime.fromisoformat(str(weather.get("sunset")))
+                current = clock_now()
+                if sunrise.tzinfo and sunset.tzinfo:
+                    current = datetime.now().astimezone()
+                    night = not (sunrise <= current <= sunset)
+                else:
+                    night = not (sunrise.replace(tzinfo=None) <= current <= sunset.replace(tzinfo=None))
+            except (TypeError, ValueError):
+                night = clock_now().hour >= 19 or clock_now().hour < 6
+
+        code = weather.get("weather_code")
+        try:
+            code = int(code) if code is not None else None
+        except (TypeError, ValueError):
+            code = None
+        try:
+            rain = float(weather.get("precipitation") or 0) > 0.05
+        except (TypeError, ValueError):
+            rain = False
+        rain = rain or (code is not None and (51 <= code <= 82 or code >= 95))
+        return night, rain
+
+    def temperature_c() -> float:
+        current = get_weather().get("temperature")
+        return float(current) if current is not None else 20.0
+
+    def forecast_sunlight_hours(weather: dict[str, Any] | None = None) -> float | None:
+        return daily_forecast_sunlight_hours(weather or get_weather())
+
+    def weather_sunlight_factor() -> float:
+        weather = get_weather()
+        estimated = forecast_sunlight_hours(weather)
+        if estimated is None:
+            return 0.25
+        daylight = max(0.1, float(weather.get("daylight_hours") or 12))
+        return clamp(estimated / daylight, 0.25, 1.2)
+
+    def sync_environment() -> None:
+        """Apply elapsed-time water loss and forecast-derived sunlight per plant."""
+        now = clock_now()
+        weather = get_weather()
+        temperature = temperature_c()
+        humidity = float(weather.get("humidity") if weather.get("humidity") is not None else 50)
+        sun_factor = weather_sunlight_factor()
+        forecast_hours = forecast_sunlight_hours(weather)
+        rain_factor = 0.86 if float(weather.get("precipitation") or 0) > 0.1 else 1.0
+        category_factor = {"tree": 0.72, "herb": 1.12, "flower": 1.0, "potted": 1.0}
+        temp_evaporation = clamp(1 + (temperature - 20) * 0.035, 0.55, 1.9)
+        humidity_evaporation = clamp(1 + (50 - humidity) * 0.006, 0.65, 1.4)
+        solar_evaporation = 0.72 + sun_factor * 0.58
+        today = now.date().isoformat()
+
+        for plant in data["plants"]:
+            try:
+                previous = datetime.fromisoformat(str(plant.get("last_environment_at") or now.isoformat()))
+            except ValueError:
+                previous = now
+            elapsed = clamp((now - previous).total_seconds() / 3600, 0, 168)
+            water_loss = min(88.0, elapsed * 1.45 * temp_evaporation * humidity_evaporation * solar_evaporation * rain_factor * category_factor.get(plant.get("category", "potted"), 1.0))
+            plant["water"] = round(clamp(float(plant.get("water", 45)) - water_loss, 0, 100), 1)
+            required_hours = max(1.0, sunlight_need_for(plant))
+            plant["sunlight_need_hours"] = required_hours
+            if forecast_hours is not None:
+                plant["sunlight_hours"] = forecast_hours
+                plant["sun"] = round(clamp(forecast_hours / required_hours * 100, 0, 100), 1)
+            plant["last_environment_at"] = now.isoformat()
+
+        if forecast_hours is not None and "sunshine_seeker" not in data["unlocked_badges"]:
+            data["unlocked_badges"].append("sunshine_seeker")
+
+        if data.get("last_quest_date") != today:
+            data["last_quest_date"] = today
+            data["daily_quests"] = {quest["id"]: False for quest in QUESTS}
+        store.save()
+
+    def award_xp(amount: int) -> int:
+        awarded = max(0, int(amount))
+        data["xp"] = int(data.get("xp", 0)) + awarded
+        return awarded
+
+    def unlock_badges() -> list[str]:
+        newly_unlocked: list[str] = []
+
+        def add_badge(key: str, condition: bool) -> None:
+            if condition and key not in data["unlocked_badges"]:
+                data["unlocked_badges"].append(key)
+                newly_unlocked.append(BADGE_INFO[key][0])
+
+        add_badge("first_sprout", bool(data.get("plants")))
+        add_badge("seven_day_star", int(data.get("streak", 0)) >= 7)
+        add_badge("quest_champion", all(data["daily_quests"].get(quest["id"]) for quest in QUESTS))
+        add_badge("five_plants_collected", len(data.get("discovered_plants", [])) >= 5)
+        return newly_unlocked
+
+    def record_care_day() -> tuple[bool, str]:
+        today = clock_now().date()
+        today_text = today.isoformat()
+        previous_text = data.get("last_care_date")
+        if previous_text == today_text:
+            return False, ""
+        try:
+            previous = datetime.fromisoformat(previous_text).date() if previous_text else None
+        except (TypeError, ValueError):
+            previous = None
+        if previous is None:
+            data["streak"] = max(1, int(data.get("streak", 0)))
+            message = ""
+        else:
+            gap = (today - previous).days
+            if gap == 1:
+                data["streak"] = int(data.get("streak", 0)) + 1
+                message = ""
+            elif gap == 2 and int(data.get("dew_drops", 0)) > 0:
+                data["dew_drops"] = int(data["dew_drops"]) - 1
+                data["streak"] = int(data.get("streak", 0)) + 1
+                message = "A Dew Drop protected your streak! 💧"
+            else:
+                data["streak"] = 1
+                message = "A fresh new streak starts today. 🌱"
+        data["last_care_date"] = today_text
+        return True, message
+
+    def mark_quest(quest_id: str) -> tuple[int, str]:
+        if data["daily_quests"].get(quest_id):
+            return 0, ""
+        quest = next((item for item in QUESTS if item["id"] == quest_id), None)
+        if not quest:
+            return 0, ""
+        data["daily_quests"][quest_id] = True
+        awarded = award_xp(quest["xp"])
+        extra = ""
+        if all(data["daily_quests"].get(item["id"]) for item in QUESTS):
+            today = clock_now().date().isoformat()
+            if data.get("last_chest_date") != today:
+                data["last_chest_date"] = today
+                data["dew_drops"] = int(data.get("dew_drops", 0)) + 1
+                extra = " Mystery Seed Chest opened — you found a Dew Drop! 💧"
+        return awarded, extra
+
+    def complete_micro_quest(quest_id: str) -> None:
+        quest = next((item for item in QUESTS if item["id"] == quest_id), None)
+        if not quest or data["daily_quests"].get(quest_id):
+            return
+        plant = get_plant()
+        action_names = {"garden_visit": "Garden", "soil_check": "Soil check", "leaf_dust": "Leaf check"}
+        detail_lines = {
+            "garden_visit": f"Visited the yard and checked in with {plant.get('name', 'a plant')}.",
+            "soil_check": f"Soil moisture is {float(plant.get('water', 0)):.0f}% for {plant.get('name', 'this plant')}.",
+            "leaf_dust": f"Looked over {plant.get('name', 'this plant')}'s leaves for dust.",
+        }
+        append_care_log(plant, action_names[quest_id], detail_lines[quest_id])
+        plant["care_actions"] = int(plant.get("care_actions", 0)) + 1
+        plant["last_care_at"] = clock_now().isoformat()
+        new_day, streak_message = record_care_day()
+        quest_award, chest_message = mark_quest(quest_id)
+        if new_day:
+            award_xp(25)
+            streak_message = (streak_message + " " if streak_message else "") + "Daily care streak bonus +25 XP! 🔥"
+        unlocked = unlock_badges()
+        store.save()
+        refresh()
+        message = f"{quest['title']} complete! +{quest_award} XP."
+        if chest_message:
+            message += chest_message
+        if streak_message:
+            message += " " + streak_message
+        show_snack("Badge unlocked: " + ", ".join(unlocked) + " 🎉" if unlocked else message)
+
+    def append_care_log(plant: dict[str, Any], action: str, details: str) -> None:
+        weather = get_weather()
+        entry = {
+            "time": clock_now().isoformat(),
+            "action": action,
+            "details": details,
+            "temperature": weather.get("temperature"),
+            "condition": weather.get("condition", "Weather unavailable"),
+        }
+        history = plant.setdefault("care_log", [])
+        history.insert(0, entry)
+        del history[40:]
+
+    def formatted_amount(amount: float, unit: str) -> str:
+        value = f"{amount:g}"
+        if unit == "glass":
+            return f"{value} {'glass' if amount == 1 else 'glasses'}"
+        return f"{value} {'bucket' if amount == 1 else 'buckets'}"
+
+    def watering_unit_az(unit: str) -> str:
+        return "stəkan" if unit == "glass" else "vedrə"
+
+    def plant_status_az(plant: dict[str, Any]) -> tuple[str, str, str]:
+        water = float(plant.get("water", 0))
+        sun = float(plant.get("sun", 0))
+        if water < 25:
+            return "Susuzdur", "Torpaq qurudur; bitki bir az su istəyir.", RED
+        if water > 90:
+            return "Çox suludur", "Torpaq nəmli görünür; növbəti dəfə gözlə.", ORANGE
+        weather = get_weather()
+        if weather.get("temperature") is not None and float(weather["temperature"]) >= 33 and sun >= 60:
+            return "İsti hava", "İsti və günəşli gündə torpağın nəmini yoxla.", ORANGE
+        if sun < 25:
+            return "Az günəş", "Bugünkü hava proqnozu az günəş göstərir.", ORANGE
+        if water >= 40 and sun >= 40:
+            return "İdeal", "Su və günəş vəziyyəti yaxşıdır.", GREEN
+        if sun >= 65:
+            return "Günəşli", "Bu gün bol günəş proqnozlaşdırılır.", ORANGE
+        return "Böyüyür", "Kiçik addımlarla böyüməyə davam edir.", GREEN
+
+    def plant_mood(plant: dict[str, Any]) -> tuple[str, str, str]:
+        water = float(plant.get("water", 0))
+        sun = float(plant.get("sun", 0))
+        age = 0
+        try:
+            last_care = datetime.fromisoformat(str(plant.get("last_care_at") or "")).date()
+            age = (clock_now().date() - last_care).days
+        except (TypeError, ValueError):
+            pass
+        if water < 25:
+            return "Thirsty", "💧", "A little droopy — one gentle drink will help."
+        if sun < 20:
+            return "Sleepy", "💤", "Sleepy today — the forecast is low on sunshine."
+        if age >= 4:
+            return "Sleepy", "💤", "A little sleepy, but ready to perk up with care."
+        if water >= 40 and sun >= 40:
+            return "Thriving", "✨", "Feeling bright and leafy!"
+        if float(get_weather().get("temperature") or 20) >= 33:
+            return "Warm", "☀️", "It's hot today; I may get thirsty by evening."
+        return "Growing", "🌿", "Growing one little leaf at a time."
+
+    def weather_tip(plant: dict[str, Any]) -> str:
+        water, sun = float(plant.get("water", 0)), float(plant.get("sun", 0))
+        if water < 25:
+            return "My soil is dry — could you give me a drink?"
+        if sun < 25:
+            return "Could you move me closer to a bright window?"
+        if temperature_c() >= 29 and water < 60:
+            return "It's warm today; I might get thirsty by evening."
+        if get_weather().get("is_live"):
+            return "My sunlight is synced with today's local forecast."
+        return "I'll use the local forecast as soon as weather is available."
+
+    def water_plan(plant: dict[str, Any]) -> tuple[float, str, float]:
+        hydration = float(plant.get("water", 0))
+        if hydration >= 95:
+            return 0.0, "bucket" if plant.get("category") == "tree" else "glass", 0.0
+        category = plant.get("category", "potted")
+        heat = clamp(1 + (temperature_c() - 20) * 0.025, 0.65, 1.65)
+        category_need = {"tree": 1.28, "flower": 1.08, "herb": 0.88, "potted": 1.0}.get(category, 1.0)
+        amount = math.ceil(max(0.5, (100 - hydration) / 45 * category_need * heat) * 2) / 2
+        amount = min(3.0 if category == "tree" else 2.5, amount)
+        unit = "bucket" if category == "tree" else "glass"
+        per_unit = 22.0 if category == "tree" else 23.0
+        hydration_gain = min(100 - hydration, amount * per_unit)
+        return amount, unit, round(hydration_gain, 1)
+
+    def show_snack(message: str, *, color: str = DEEP_GREEN) -> None:
+        page.show_dialog(ft.SnackBar(content=text(message, 14, WHITE, True), bgcolor=color))
+
+    def show_badges() -> None:
+        unlocked = set(data.get("unlocked_badges", []))
+        rows = []
+        for key, (name, description, emoji) in BADGE_INFO.items():
+            earned = key in unlocked
+            rows.append(ft.Container(
+                content=ft.Row([
+                    text(emoji if earned else "🔒", 24),
+                    ft.Column([
+                        text(name, 13, DEEP_GREEN if earned else MUTED, True),
+                        text(description if earned else "Keep caring and exploring to unlock this badge.", 11, MUTED),
+                    ], spacing=2, expand=True),
+                    text("EARNED" if earned else "LOCKED", 9, GREEN if earned else MUTED, True),
+                ], spacing=9),
+                padding=9,
+                border_radius=12,
+                bgcolor="#F0F7E9" if earned else "#F4F5F1",
+            ))
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text(f"Garden badges · {len(unlocked)} / {len(BADGE_INFO)}", 19, DEEP_GREEN, True),
+            content=ft.Column(rows, tight=True, spacing=7, scroll=ft.ScrollMode.AUTO, height=380),
+            actions=[app_button("Close", lambda e: page.pop_dialog())],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def header() -> ft.Control:
+        xp = int(data.get("xp", 0))
+        return ft.Container(
+            padding=ft.Padding.only(left=20, right=20, top=13, bottom=13),
+            bgcolor="#F3F7F1",
+            content=ft.Row([
+                ft.Row([
+                    ft.Container(
+                        width=44, height=44, shape=ft.BoxShape.CIRCLE, bgcolor="#E1F2DF",
+                        alignment=ft.Alignment.CENTER, ink=True,
+                        border=ft.Border.all(2, WHITE),
+                        shadow=ft.BoxShadow(blur_radius=10, color="#2E7D3220", offset=(0, 3)),
+                        content=ft.Icon(ft.Icons.PERSON_ROUNDED, color=GREEN, size=24),
+                        on_click=lambda e: show_profile(),
+                        tooltip="Your Greeny Lab profile",
+                    ),
+                    ft.Column([
+                        text(APP_NAME, 20, DEEP_GREEN, True),
+                        text("GROW · DISCOVER · REPEAT", 8, MUTED, True),
+                    ], spacing=0),
+                ], spacing=10),
+                ft.Row([
+                    ft.Container(
+                        content=ft.Row([
+                            text("✦", 15, "#D99C00", True),
+                            ft.Column([
+                                text(f"{xp} XP", 11, DEEP_GREEN, True),
+                                text("CARE POINTS", 7, "#75846F", True),
+                            ], spacing=0),
+                        ], spacing=5),
+                        bgcolor="#FFF7D9", border=ft.Border.all(1, "#F4E9B9"), border_radius=16,
+                        padding=ft.Padding.symmetric(horizontal=9, vertical=6),
+                    ),
+                    ft.Container(
+                        content=ft.Row([
+                            text("🔥", 14),
+                            text(f"{data.get('streak', 0)}d", 11, "#8C4D24", True),
+                        ], spacing=3),
+                        bgcolor="#FFF0E2", border=ft.Border.all(1, "#F7E2CD"), border_radius=16,
+                        padding=ft.Padding.symmetric(horizontal=8, vertical=10),
+                    ),
+                ], spacing=6),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        )
+
+    def screen_heading(eyebrow: str, title: str, subtitle: str) -> ft.Control:
+        return ft.Column([
+            ft.Container(
+                content=ft.Row([
+                    ft.Icon(ft.Icons.SPA_ROUNDED, color=GREEN, size=14),
+                    text(eyebrow.upper(), 9, GREEN, True),
+                ], spacing=5),
+                bgcolor="#E8F4E5", border_radius=18,
+                padding=ft.Padding.symmetric(horizontal=9, vertical=5),
+            ),
+            text(title, 27, DEEP_GREEN, True),
+            text(subtitle, 13, MUTED, max_lines=2),
+        ], spacing=5)
+
+    def weather_card() -> ft.Control:
+        weather = get_weather()
+        location = data.get("weather_location", DEFAULT_LOCATION)
+        _, icon = weather_description(weather.get("weather_code"))
+        temp = f"{float(weather['temperature']):.0f}°C" if weather.get("temperature") is not None else "--°C"
+        status = "Live now" if weather.get("is_live") else "Waiting for a connection"
+        sunshine = weather.get("sunshine_hours")
+        sun_line = f"About {sunshine:g} sunny hours today" if sunshine is not None else "Today's sunshine estimate unavailable"
+        last_update = str(weather.get("observed_at") or "")
+        if len(last_update) > 16:
+            last_update = last_update[11:16]
+        details = f"{float(weather['humidity']):.0f}% humidity" if weather.get("humidity") is not None else "Humidity unavailable"
+        if last_update:
+            details += f" · updated {last_update}"
+        live_color = GREEN if weather.get("is_live") else "#98A398"
+        return ft.Container(
+            content=ft.Column([
+                ft.Row([
+                    ft.Column([
+                        ft.Row([
+                            text("TODAY OUTSIDE", 9, "#61816B", True),
+                            ft.Container(width=6, height=6, border_radius=5, bgcolor=live_color),
+                            text(status, 9, live_color, True),
+                        ], spacing=5),
+                        text(location.get("name", "Your garden"), 17, DEEP_GREEN, True),
+                        text(str(weather.get("condition", "Waiting for live weather")), 11, MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                    ], spacing=2, expand=True),
+                    ft.Container(
+                        width=53, height=53, border_radius=19, bgcolor="#FFFFFFC7",
+                        alignment=ft.Alignment.CENTER,
+                        shadow=ft.BoxShadow(blur_radius=12, color="#577D3420", offset=(0, 3)),
+                        content=text(icon, 29),
+                    ),
+                    ft.Column([
+                        text(temp, 23, DEEP_GREEN, True),
+                        text(f"{float(weather['humidity']):.0f}% humidity" if weather.get("humidity") is not None else "Humidity —", 9, MUTED),
+                    ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.END),
+                ], spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Container(height=1, bgcolor="#DCEBE0"),
+                ft.Row([
+                    ft.Row([
+                        text("☀️", 15),
+                        ft.Column([
+                            text(sun_line.replace("About ", ""), 10, DEEP_GREEN, True),
+                            text(details, 9, MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                        ], spacing=1),
+                    ], spacing=6, expand=True),
+                    app_button("Refresh", lambda e: refresh_weather(), icon=ft.Icons.REFRESH, bgcolor=WHITE, color=DEEP_GREEN, disabled=weather_busy),
+                    app_button("Place", lambda e: change_location_dialog(), icon=ft.Icons.LOCATION_ON_OUTLINED, bgcolor="#E7F1E4", color=DEEP_GREEN),
+                ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                text("Weather by Open-Meteo" + (f" · updated {last_update}" if last_update else ""), 8, "#718A78"),
+            ], spacing=9),
+            padding=15,
+            border_radius=24,
+            border=ft.Border.all(1, "#DCEBE0"),
+            gradient=ft.LinearGradient(
+                begin=ft.Alignment.TOP_LEFT,
+                end=ft.Alignment.BOTTOM_RIGHT,
+                colors=["#F4FBFF", "#F0F8EC", "#FFFFFF"],
+            ),
+            shadow=ft.BoxShadow(blur_radius=20, color="#2443662612", offset=(0, 6)),
+        )
+
+    def garden_plant_tile(plant: dict[str, Any]) -> ft.Control:
+        mood, mood_icon, _ = plant_mood(plant)
+        actions = int(plant.get("care_actions", 0))
+        stage, stage_icon = ("Sprout", "🌱") if actions < 3 else ("Growing", "🌿") if actions < 10 else ("Blooming", "🌼")
+
+        def visit(e: Any) -> None:
+            open_plant(plant["id"])
+
+        def hover(e: Any) -> None:
+            hovering = e.data == "true"
+            e.control.scale = 1.055 if hovering else 1.0
+            e.control.update()
+
+        plant_motion = ft.Container(
+            left=5, right=5, top=3, bottom=0,
+            alignment=ft.Alignment.CENTER,
+            rotate=-0.035 if mood in ("Sleepy", "Thirsty") else 0,
+            animate_rotation=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT),
+            animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT),
+            content=plant_sprite(plant, 104, 104),
+        )
+        yard_motion_nodes[plant["id"]] = plant_motion
+
+        return ft.Container(
+            data=plant["id"],
+            on_click=visit,
+            on_hover=hover,
+            ink=True,
+            width=116,
+            height=152,
+            animate_scale=ft.Animation(190, ft.AnimationCurve.EASE_OUT),
+            tooltip=f"{plant.get('name', 'Plant')} · {mood} · {stage}",
+            content=ft.Column([
+                ft.Container(
+                    height=112,
+                    alignment=ft.Alignment.CENTER,
+                    content=ft.Stack(controls=[
+                        ft.Container(left=20, right=20, bottom=3, height=16, bgcolor="#315C3B40", border_radius=50,
+                                     shadow=ft.BoxShadow(blur_radius=10, color="#315C3B30", offset=(0, 3))),
+                        *([ft.Container(left=34, right=34, bottom=8, height=17, bgcolor="#D7B780", border_radius=9, shadow=ft.BoxShadow(blur_radius=5, color="#2A654332", offset=(0, 2)))] if "colorful_pots" in data.get("garden_decor", []) else []),
+                        plant_motion,
+                        ft.Container(right=4, top=5, content=text(mood_icon, 17)),
+                        ft.Container(left=2, top=6, content=text(stage_icon, 13)),
+                    ]),
+                ),
+                text(("🏷️ " if "leaf_tags" in data.get("garden_decor", []) else "") + plant.get("name", plant.get("species", "Bitki")), 11, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
+                text(f"{mood} · {stage}", 9, GREEN if mood == "Thriving" else ORANGE, True, max_lines=1, text_align=ft.TextAlign.CENTER),
+            ], spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+        )
+
+    def due_reminders() -> list[dict[str, Any]]:
+        now = clock_now()
+        today = now.date().isoformat()
+        result = []
+        for reminder in data["reminders"]:
+            if not reminder.get("enabled", True) or reminder.get("last_done") == today:
+                continue
+            try:
+                hour, minute = (int(part) for part in reminder.get("time", "00:00").split(":"))
+                scheduled = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            except (TypeError, ValueError):
+                continue
+            repeat = reminder.get("repeat", "daily")
+            if repeat == "weekends" and now.weekday() < 5:
+                continue
+            if repeat == "every2":
+                try:
+                    created = datetime.fromisoformat(reminder.get("created", today)).date()
+                    if (now.date() - created).days % 2:
+                        continue
+                except (TypeError, ValueError):
+                    pass
+            if timedelta(0) <= now - scheduled <= timedelta(hours=1):
+                result.append(reminder)
+        return result
+
+    def due_banner(reminder: dict[str, Any]) -> ft.Control:
+        card = panel(ft.Row([
+            ft.Column([
+                text("🔔  Due now", 15, DEEP_GREEN, True),
+                text(f"{reminder['time']} · {reminder['title']}", 12, MUTED),
+            ], spacing=3, expand=True),
+            app_button("Done · +10 XP", lambda e, rid=reminder["id"]: complete_reminder(rid), bgcolor="#E9F3E3", color=GREEN),
+        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER), bgcolor="#F0F7E9", padding=12)
+
+    def sway_flower(e: Any) -> None:
+        e.control.rotate = 0.13 if e.data == "true" else -0.08
+        e.control.update()
+
+    def home_screen() -> ft.Control:
+        sync_environment()
+        yard_motion_nodes.clear()
+        weather_scene_nodes.clear()
+        controls: list[ft.Control] = [
+            weather_card(),
+            screen_heading("Açıq səma altında", "My Garden", "Bitkilərindən birinə toxun, onun hekayəsinə bax."),
+        ]
+        for reminder in due_reminders():
+            controls.append(due_banner(reminder))
+        plants = [garden_plant_tile(plant) for plant in data["plants"]]
+        scene_width = min(float(page.width or 430), 1100)
+        columns = max(1, int((scene_width - 42 + 6) // 128))
+        plant_rows = max(1, math.ceil(len(plants) / columns))
+        yard_height = 150 + plant_rows * 160
+        weather = get_weather()
+        forecast_label = str(weather.get("condition") or "Forecast garden")
+        forecast_code = weather.get("forecast_weather_code", weather.get("weather_code"))
+        _, weather_icon = weather_description(forecast_code)
+        sky_top = "#C5F184" if forecast_code is None else "#B6E8F6" if int(forecast_code) in (0, 1, 2) else "#B7D9E3"
+        sky_bottom = "#E7F8E8" if forecast_code is None or int(forecast_code) in (0, 1, 2) else "#E7F1EA"
+        decor = set(data.get("garden_decor", []))
+        scene_night, rainy = garden_weather_state()
+        current_code = weather.get("weather_code")
+        current_temp = float(weather.get("temperature") if weather.get("temperature") is not None else 20)
+        try:
+            current_code = int(current_code) if current_code is not None else None
+        except (TypeError, ValueError):
+            current_code = None
+        cloudy = rainy or (current_code is not None and current_code >= 2)
+        warm_sun = not scene_night and not rainy and current_code in (None, 0, 1, 2) and current_temp >= 20
+        if scene_night:
+            sky_top, sky_bottom = "#182344", "#41456D"
+            grass_colors = ["#466846", "#345B43", "#254A3A"]
+            hill_colors = ("#52744C", "#486A48", "#5A7950")
+            ground_color = "#315540"
+        elif rainy:
+            sky_top, sky_bottom = "#9BAFBA", "#C3D0CC"
+            grass_colors = ["#B1D58B", "#86B976", "#689D63"]
+            hill_colors = ("#A8CF7E", "#9BC677", "#AED285")
+            ground_color = "#78AD69"
+        else:
+            grass_colors = ["#C5F184", "#86CF66", "#67B85C"]
+            hill_colors = ("#A9E66D", "#97DC63", "#B3EC70")
+            ground_color = "#88D45E"
+
+        sun_glow = ft.Container(
+            left=-12, top=-20, width=210, height=210, border_radius=110,
+            gradient=ft.RadialGradient(colors=["#48FFD54F", "#00FFD54F"]),
+            opacity=0.20 if warm_sun else 0,
+            animate_opacity=ft.Animation(900, ft.AnimationCurve.EASE_IN_OUT),
+        )
+        night_overlay = ft.Container(
+            left=0, top=0, right=0, bottom=0,
+            bgcolor="#182344", opacity=0.63 if scene_night else 0,
+            animate_opacity=ft.Animation(1000, ft.AnimationCurve.EASE_IN_OUT),
+        )
+        cool_tint = ft.Container(
+            left=0, top=0, right=0, bottom=0,
+            bgcolor="#6396B7", opacity=0.10 if rainy else 0.045 if cloudy else 0,
+            animate_opacity=ft.Animation(900, ft.AnimationCurve.EASE_IN_OUT),
+        )
+        sun_disc = ft.Container(left=22, top=18, width=48, height=48, bgcolor="#FFE78E", border_radius=30,
+                                opacity=0 if scene_night else 1,
+                                shadow=ft.BoxShadow(blur_radius=24, color="#FFF0B966", offset=(0, 0)),
+                                animate_opacity=ft.Animation(850, ft.AnimationCurve.EASE_IN_OUT))
+        moon = ft.Container(left=19, top=13, opacity=1 if scene_night else 0,
+                            animate_opacity=ft.Animation(850, ft.AnimationCurve.EASE_IN_OUT),
+                            content=text("🌙", 40))
+        night_stars = [
+            ft.Container(left=x, top=y, opacity=0.88 if scene_night else 0,
+                         animate_opacity=ft.Animation(700, ft.AnimationCurve.EASE_IN_OUT),
+                         content=text("✦" if index % 2 == 0 else "·", 12 if index % 2 == 0 else 22, "#FFF4BB", True))
+            for index, (x, y) in enumerate(((100, 20), (165, 54), (242, 18), (300, 73), (55, 88), (210, 95)))
+        ]
+        fireflies = [
+            ft.Container(left=x, top=y, width=7, height=7, border_radius=5, bgcolor="#FFF0A0",
+                         opacity=0.62 if scene_night else 0,
+                         shadow=ft.BoxShadow(blur_radius=12, color="#FFFFC766", offset=(0, 0)),
+                         animate_opacity=ft.Animation(700, ft.AnimationCurve.EASE_IN_OUT))
+            for x, y in ((35, 225), (325, 245), (82, 335), (280, 390))
+        ]
+        cloud_a = ft.Container(left=82, top=20, content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=42, color="#EAF9F8"), animate_offset=ft.Animation(1800, ft.AnimationCurve.EASE_IN_OUT))
+        cloud_b = ft.Container(right=82, top=38, content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=31, color="#F4FCF7"), animate_offset=ft.Animation(2100, ft.AnimationCurve.EASE_IN_OUT))
+        rain_drops = [
+            ft.Container(left=123 + index * 31, top=74 + (index % 2) * 21, opacity=0.60 if rainy else 0,
+                         animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_IN_OUT),
+                          animate_offset=ft.Animation(650, ft.AnimationCurve.EASE_IN_OUT),
+                         content=text("⋅", 26, "#5DA8D4", True))
+            for index in range(4)
+        ]
+        weather_scene_nodes.update({"sun": sun_glow, "sun_disc": sun_disc, "cool": cool_tint, "night": night_overlay,
+                                    "moon": moon, "stars": night_stars, "fireflies": fireflies,
+                                    "clouds": [cloud_a, cloud_b], "rain": rain_drops})
+        yard_extras: list[ft.Control] = []
+        if "butterflies" in decor:
+            yard_extras.extend([
+                ft.Container(left=20, top=197, content=text("🦋", 18), animate_offset=ft.Animation(1300, ft.AnimationCurve.EASE_IN_OUT), offset=(0.05, -0.06)),
+                ft.Container(right=36, top=267, content=text("🦋", 16), animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT), offset=(-0.04, 0.03)),
+            ])
+        if "lanterns" in decor:
+            yard_extras.extend([
+                ft.Container(left=9, bottom=17, content=text("🏮", 19)),
+                ft.Container(right=12, bottom=18, content=text("🏮", 19)),
+            ])
+        preview_toggle = ft.Dropdown(
+            value=garden_preview_mode,
+            label="Preview",
+            options=[
+                ft.DropdownOption(key="auto", text="Auto"),
+                ft.DropdownOption(key="day", text="Day"),
+                ft.DropdownOption(key="evening", text="Evening"),
+                ft.DropdownOption(key="rain", text="Rain"),
+            ],
+            on_select=change_garden_preview,
+            width=106,
+            height=45,
+            dense=True,
+            text_size=10,
+            filled=True,
+            fill_color="#F5FFFFFF",
+            border_color="#FFFFFFB8",
+            menu_height=210,
+            menu_width=124,
+            content_padding=ft.Padding.symmetric(horizontal=8, vertical=5),
+            tooltip="Preview day, cozy evening, or rain",
+        )
+        yard = ft.Container(
+            height=yard_height,
+            border_radius=24,
+            border=ft.Border.all(1, "#DDEBD5"),
+            shadow=ft.BoxShadow(blur_radius=24, color="#25523124", offset=(0, 9)),
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+            content=ft.Stack(expand=True, controls=[
+                ft.Container(left=0, top=0, right=0, bottom=0, gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=grass_colors), border_radius=24),
+                ft.Container(
+                    left=0, top=0, right=0, height=164,
+                    gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=[sky_top, sky_bottom]),
+                ),
+                ft.Container(left=-34, top=86, width=390, height=126, bgcolor=hill_colors[0], border_radius=150),
+                ft.Container(right=-44, top=103, width=365, height=118, bgcolor=hill_colors[1], border_radius=150),
+                ft.Container(left=128, top=126, width=370, height=106, bgcolor=hill_colors[2], border_radius=150),
+                sun_disc,
+                sun_glow,
+                cloud_a,
+                cloud_b,
+                ft.Container(
+                    left=82, top=17, right=125,
+                    content=ft.Row([
+                        ft.Column([
+                            text("Bu gün bağda", 12, DEEP_GREEN, True),
+                            text(f"{weather_icon}  {forecast_label}", 10, "#456A71", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                        ], spacing=2, expand=True),
+                    ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ),
+                ft.Container(top=151, left=0, right=0, bottom=0, bgcolor=ground_color),
+                ft.Container(left=8, top=258, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=19, color="#FFF8D8"), rotate=-0.1, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
+                ft.Container(right=12, top=291, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=16, color="#F6A7A8"), rotate=0.08, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
+                ft.Container(left=34, bottom=72, content=ft.Icon(ft.Icons.GRASS, size=18, color="#4F9A48")),
+                ft.Container(right=44, bottom=82, content=ft.Icon(ft.Icons.GRASS, size=16, color="#519A48")),
+                *rain_drops,
+                *yard_extras,
+                cool_tint,
+                night_overlay,
+                moon,
+                *night_stars,
+                *fireflies,
+                ft.Container(right=8, top=7, width=106, height=45, content=preview_toggle),
+                ft.Container(
+                    top=126, left=7, right=7, bottom=7,
+                    content=ft.Row(plants, wrap=True, spacing=6, run_spacing=2, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.START),
+                ),
+            ]),
+        )
+        controls.append(ft.Column([
+            ft.Row([text("Bağın", 17, DEEP_GREEN, True), app_button("+ Bitki əlavə et", lambda e: add_plant_dialog(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color="#89521D")], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            yard,
+            ft.Row([
+                text(f"🌿 {len(data['plants'])} bitki", 12, GREEN, True),
+                text(f"💧 {data.get('dew_drops', 0)} şeh damlası", 12, BLUE, True),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            text(weather_tip(get_plant()), 11, "#52766A", max_lines=2),
+            ft.Row([
+                text(f"{clock_now().strftime('%A, %b %d · %H:%M')}", 10, MUTED),
+                app_button("⏩ +6 saat", lambda e: fast_forward(), bgcolor="#F1F4ED", color=DEEP_GREEN),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+        ], spacing=9))
+        return ft.Column(controls, spacing=13, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+    def care_log_panel(plant: dict[str, Any]) -> ft.Control:
+        entries = plant.get("care_log", [])[:6]
+        controls: list[ft.Control] = [text("Recent care notes", 16, DEEP_GREEN, True)]
+        if not entries:
+            controls.append(text("Your care history will appear here after your first watering or plant scan.", 12, MUTED))
+        for entry in entries:
+            try:
+                when = datetime.fromisoformat(entry.get("time", "")).strftime("%b %d · %H:%M")
+            except (ValueError, TypeError):
+                when = "Earlier"
+            temperature = entry.get("temperature")
+            weather_note = f" · {float(temperature):.0f}°C" if temperature is not None else ""
+            controls.append(ft.Row([
+                text({"Water": "💧", "Sunlight": "☀️", "Scan": "🔍", "Reminder": "🔔", "Garden": "🌱", "Soil check": "🪴", "Leaf check": "🍃", "Plant quiz": "❓", "Journal": "📔"}.get(entry.get("action"), "🌿"), 16),
+                ft.Column([
+                    text(f"{entry.get('action', 'Care')} · {when}", 12, DEEP_GREEN, True),
+                    text(f"{entry.get('details', '')}{weather_note}", 11, MUTED, max_lines=2),
+                ], spacing=2, expand=True),
+            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+        return panel(ft.Column(controls, spacing=8), bgcolor=WHITE, padding=13)
+
+    def journal_panel(plant: dict[str, Any]) -> ft.Control:
+        entries = plant.get("journal", [])[:4]
+        controls: list[ft.Control] = [text("Growth journal", 16, DEEP_GREEN, True)]
+        if not entries:
+            controls.append(text("Save a note or photo here to compare how your plant grows over time.", 12, MUTED))
+        for entry in entries:
+            try:
+                when = datetime.fromisoformat(entry.get("time", "")).strftime("%b %d · %H:%M")
+            except (ValueError, TypeError):
+                when = "Earlier"
+            row: list[ft.Control] = []
+            encoded = entry.get("photo_data")
+            if encoded:
+                mime = entry.get("photo_mime", "image/jpeg")
+                row.append(ft.Image(src=f"data:{mime};base64,{encoded}", width=66, height=66, fit=ft.BoxFit.COVER, border_radius=12, error_content=ft.Icon(ft.Icons.IMAGE_NOT_SUPPORTED_OUTLINED, color=MUTED)))
+            row.append(ft.Column([
+                text(when, 10, GREEN, True),
+                text(entry.get("note", "Growth snapshot"), 12, INK, max_lines=3),
+            ], spacing=3, expand=True))
+            controls.append(ft.Row(row, spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+        return panel(ft.Column(controls, spacing=8), bgcolor="#FAF8EE", padding=13)
+
+    def journal_dialog(plant_id: str) -> None:
+        nonlocal journal_target_id, journal_pending_photo
+        plant = get_plant(plant_id)
+        journal_target_id = plant_id
+        journal_pending_photo = None
+        note_field = ft.TextField(label="A little growth note", hint_text="What changed since your last visit?", multiline=True, min_lines=2, max_lines=4, max_length=180)
+        photo_button = app_button("Add a photo", lambda e: None, icon=ft.Icons.ADD_PHOTO_ALTERNATE, bgcolor="#EAF3E4", color=DEEP_GREEN)
+        photo_button.action = ft.PickFiles(file_picker, allow_multiple=False, with_data=True, file_type=ft.FilePickerFileType.IMAGE)
+
+        def save_entry(e: Any) -> None:
+            nonlocal journal_target_id, journal_pending_photo
+            note = (note_field.value or "").strip() or "A growth snapshot"
+            entry: dict[str, Any] = {"time": clock_now().isoformat(), "note": note}
+            if journal_pending_photo:
+                filename, photo_bytes = journal_pending_photo
+                if len(photo_bytes) > 2_500_000:
+                    note_field.error_text = "That photo is very large. Pick one under 2.5 MB."
+                    page.update()
+                    return
+                suffix = Path(filename).suffix.lower()
+                mime = "image/png" if suffix == ".png" else "image/webp" if suffix == ".webp" else "image/jpeg"
+                entry["photo_name"] = Path(filename).name
+                entry["photo_mime"] = mime
+                entry["photo_data"] = base64.b64encode(photo_bytes).decode("ascii")
+            plant.setdefault("journal", []).insert(0, entry)
+            del plant["journal"][30:]
+            append_care_log(plant, "Journal", note)
+            plant["care_actions"] = int(plant.get("care_actions", 0)) + 1
+            plant["last_care_at"] = clock_now().isoformat()
+            new_day, streak_message = record_care_day()
+            award_xp(5 + (25 if new_day else 0))
+            unlock_badges()
+            store.save()
+            journal_target_id = None
+            journal_pending_photo = None
+            page.pop_dialog()
+            refresh()
+            show_snack("Journal saved! +5 Care Points. " + ("Daily streak bonus +25 XP! 🔥" if new_day else streak_message))
+
+        def cancel_entry(e: Any) -> None:
+            nonlocal journal_target_id, journal_pending_photo
+            journal_target_id = None
+            journal_pending_photo = None
+            page.pop_dialog()
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text(f"{plant.get('name', 'Plant')} journal", 20, DEEP_GREEN, True),
+            content=ft.Column([note_field, photo_button, text("Photos are stored in this garden save on your device.", 10, MUTED)], tight=True, spacing=9),
+            actions=[app_button("Save entry", save_entry), app_button("Cancel", cancel_entry, bgcolor="#E9EFE6", color=DEEP_GREEN)],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def pet_directory_card(plant: dict[str, Any]) -> ft.Control:
+        water = float(plant.get("water", 0))
+        sun = float(plant.get("sun", 0))
+        label, _, status_color = plant_status_az(plant)
+        _, unit, _ = water_plan(plant)
+
+        def visit(e: Any) -> None:
+            trigger_plant_tap(plant["id"], open_profile=True)
+
+        card = panel(ft.Row([
+            ft.Container(width=76, height=78, alignment=ft.Alignment.CENTER, bgcolor="#EAF7E7", border_radius=22, content=plant_sprite(plant, 70, 74)),
+            ft.Column([
+                text(plant.get("name", "Bitki"), 16, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                ft.Container(content=text(label, 10, status_color, True), bgcolor="#FFFFFFD4", border_radius=18, padding=ft.Padding.symmetric(horizontal=9, vertical=4), alignment=ft.Alignment.CENTER_LEFT),
+                text(f"Su {water:.0f}%  ·  Günəş {sun:.0f}%", 11, MUTED, True, max_lines=1),
+                text(("🪣 " if unit == "bucket" else "🥛 ") + watering_unit_az(unit), 10, "#4D6D80", True),
+            ], spacing=5, expand=True),
+            ft.Column([
+                ft.IconButton(icon=ft.Icons.CHEVRON_RIGHT_ROUNDED, icon_color=GREEN, icon_size=24, tooltip="Bax", on_click=visit),
+                text("Bax", 10, GREEN, True),
+            ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+        ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10, bgcolor="#FCFFF9", margin=ft.Margin.only(bottom=9))
+        card.on_click = visit
+        card.ink = True
+        return card
+
+    def plant_quiz_card(plant: dict[str, Any]) -> ft.Control:
+        today = clock_now().date().isoformat()
+        answered = plant.get("quiz_date") == today and bool(plant.get("quiz_answered"))
+
+        def answer(is_correct: bool) -> None:
+            if plant.get("quiz_date") == today and plant.get("quiz_answered"):
+                return
+            plant["quiz_date"] = today
+            plant["quiz_answered"] = True
+            append_care_log(plant, "Plant quiz", "Answered a daily plant-care question")
+            if is_correct:
+                new_day, streak_message = record_care_day()
+                award_xp(10 + (25 if new_day else 0))
+                plant["last_care_at"] = clock_now().isoformat()
+                if streak_message:
+                    show_snack("Correct! +10 XP. " + streak_message)
+                else:
+                    show_snack("Correct! +10 bonus Care Points! 🌟")
+            else:
+                show_snack("Good try! The top of the soil is a handy clue. 🌿", color="#496A80")
+            store.save()
+            refresh()
+
+        content: list[ft.Control] = [
+            text("Tiny plant quiz · 1 question", 14, DEEP_GREEN, True),
+            text("When is a good time to check whether this plant needs water?", 12, INK),
+        ]
+        if answered:
+            content.append(text("Today's quiz is complete. Come back tomorrow for another little challenge!", 11, GREEN, True))
+        else:
+            content.extend([
+                app_button("When the top soil feels dry", lambda e: answer(True), bgcolor="#E8F1E3", color=DEEP_GREEN, expand=True),
+                app_button("Every hour, just in case", lambda e: answer(False), bgcolor="#F5F7F2", color=INK, expand=True),
+                app_button("Only at midnight", lambda e: answer(False), bgcolor="#F5F7F2", color=INK, expand=True),
+            ])
+        return panel(ft.Column(content, spacing=7), bgcolor="#FFF8E8", padding=12)
+
+    def watering_screen(plant: dict[str, Any]) -> ft.Control:
+        plant_id = str(plant["id"])
+        water = float(plant.get("water", 0))
+        bar_height = 190
+        fill = ft.Container(
+            left=5, right=5, bottom=5,
+            height=max(5, (bar_height - 10) * water / 100),
+            bgcolor=meter_color(water, water=True),
+            border_radius=18,
+            animate_size=ft.Animation(520, ft.AnimationCurve.EASE_IN_OUT),
+        )
+        percent_label = text(f"{water:.0f}%", 14, BLUE, True, text_align=ft.TextAlign.CENTER)
+        feedback = text("Drag on your plant and hold · 1 glass every 3 seconds", 11, MUTED, text_align=ft.TextAlign.CENTER, max_lines=2)
+        hydration_fill_nodes[plant_id] = fill
+        hydration_percent_nodes[plant_id] = percent_label
+        watering_feedback_nodes[plant_id] = feedback
+        unit = "bucket" if plant.get("category") == "tree" else "glass"
+        unit_word = "bucket" if unit == "bucket" else "glass"
+        return panel(ft.Column([
+            ft.Row([
+                text("Water", 15, DEEP_GREEN, True),
+                text(f"Usual interval · every {plant.get('watering_frequency_days', default_watering_frequency_days(plant.get('category', 'potted')))} days", 10, MUTED),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Row([
+                ft.Column([
+                    text("💧", 17, BLUE, True, text_align=ft.TextAlign.CENTER),
+                    ft.Stack(width=52, height=bar_height, controls=[
+                        ft.Container(left=0, top=0, right=0, bottom=0, bgcolor="#E7F4FA", border_radius=22,
+                                     border=ft.Border.all(1, "#D6EAF3")),
+                        fill,
+                    ]),
+                    percent_label,
+                ], spacing=7, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.GestureDetector(
+                    allowed_devices=[ft.PointerDeviceType.MOUSE, ft.PointerDeviceType.TOUCH, ft.PointerDeviceType.STYLUS, ft.PointerDeviceType.TRACKPAD],
+                    mouse_cursor=ft.MouseCursor.GRAB,
+                    drag_interval=25,
+                    on_pan_start=lambda e, pid=plant_id: start_watering_drag(pid),
+                    on_pan_end=lambda e, pid=plant_id: stop_watering_drag(pid),
+                    on_pan_cancel=lambda e, pid=plant_id: stop_watering_drag(pid),
+                    content=ft.Container(
+                        width=174, height=214, alignment=ft.Alignment.CENTER,
+                        bgcolor="#F4F9F1", border_radius=23,
+                        tooltip=f"Press and hold to pour one {unit_word} every 3 seconds",
+                        content=ft.Stack(width=174, height=214, controls=[
+                            ft.Container(left=0, right=0, bottom=0, height=28, bgcolor="#DCEFD4", border_radius=16),
+                            ft.Container(left=15, right=15, top=8, bottom=10, alignment=ft.Alignment.CENTER,
+                                         content=plant_sprite(plant, 142, 186)),
+                            ft.Container(right=9, top=8, content=text("🚿", 25)),
+                        ]),
+                    ),
+                ),
+            ], spacing=16, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            feedback,
+            text(f"Press and hold over {plant.get('name', 'your plant')} to pour one {unit_word} every 3 seconds. Release to finish.", 10, MUTED, text_align=ft.TextAlign.CENTER, max_lines=2),
+        ], spacing=9, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), bgcolor=WHITE, padding=13)
+
+    def update_hydration_display(plant: dict[str, Any], feedback_value: str | None = None) -> None:
+        plant_id = str(plant["id"])
+        value = clamp(float(plant.get("water", 0)), 0, 100)
+        fill = hydration_fill_nodes.get(plant_id)
+        if fill:
+            fill.height = max(5, 180 * value / 100)
+            fill.bgcolor = meter_color(value, water=True)
+            fill.update()
+        percent = hydration_percent_nodes.get(plant_id)
+        if percent:
+            percent.value = f"{value:.0f}%"
+            percent.color = meter_color(value, water=True)
+            percent.update()
+        feedback = watering_feedback_nodes.get(plant_id)
+        if feedback and feedback_value is not None:
+            feedback.value = feedback_value
+            feedback.update()
+
+    def start_watering_drag(plant_id: str) -> None:
+        plant = get_plant(plant_id)
+        if float(plant.get("water", 0)) >= 100 or plant_id in watering_sessions:
+            feedback = watering_feedback_nodes.get(plant_id)
+            if feedback:
+                feedback.value = "I've had enough water today—too much water can hurt my roots!"
+                feedback.color = RED
+                feedback.update()
+            return
+        watering_sessions[plant_id] = {
+            "active": True,
+            "count": 0,
+            "start_water": float(plant.get("water", 0)),
+            "unit": "bucket" if plant.get("category") == "tree" else "glass",
+            "finalizing": False,
+        }
+        feedback = watering_feedback_nodes.get(plant_id)
+        if feedback:
+            feedback.value = "Watering… keep holding. First pour in 3 seconds."
+            feedback.color = BLUE
+            feedback.update()
+        page.run_task(watering_drag_timer, plant_id)
+
+    async def watering_drag_timer(plant_id: str) -> None:
+        session = watering_sessions.get(plant_id)
+        if not session:
+            return
+        while session.get("active"):
+            await asyncio.sleep(3)
+            if not session.get("active") or watering_sessions.get(plant_id) is not session:
+                return
+            plant = get_plant(plant_id)
+            current = float(plant.get("water", 0))
+            if current >= 100:
+                stop_watering_drag(plant_id)
+                return
+            session["count"] += 1
+            gain_per_unit = 22.0 if session["unit"] == "bucket" else 23.0
+            plant["water"] = round(min(100, current + gain_per_unit), 1)
+            amount_text = formatted_amount(session["count"], session["unit"])
+            update_hydration_display(plant, f"{amount_text} poured · {plant['water']:.0f}% hydration")
+            store.save()
+            if float(plant["water"]) >= 100:
+                stop_watering_drag(plant_id)
+                return
+
+    def stop_watering_drag(plant_id: str) -> None:
+        session = watering_sessions.get(plant_id)
+        if not session or session.get("finalizing"):
+            return
+        session["active"] = False
+        session["finalizing"] = True
+        if int(session.get("count", 0)) <= 0:
+            watering_sessions.pop(plant_id, None)
+            feedback = watering_feedback_nodes.get(plant_id)
+            if feedback:
+                feedback.value = "No water poured yet · hold for 3 seconds to start."
+                feedback.color = MUTED
+                feedback.update()
+            return
+        care_action(
+            "water", plant_id,
+            drag_units=int(session["count"]),
+            starting_water=float(session["start_water"]),
+        )
+        watering_sessions.pop(plant_id, None)
+
+    def plant_detail_overlay(plant: dict[str, Any]) -> ft.Control:
+        water = float(plant.get("water", 0))
+        sun = float(plant.get("sun", 0))
+        hours = float(plant.get("sunlight_hours", 0))
+        need_hours = sunlight_need_for(plant)
+        amount, unit, _ = water_plan(plant)
+        _, status_message, status_color = plant_status_az(plant)
+        mood, mood_icon, mood_message = plant_mood(plant)
+        weather = get_weather()
+        condition, _ = weather_description(weather.get("forecast_weather_code", weather.get("weather_code")))
+        temperature = weather.get("temperature")
+        temperature_label = f"{float(temperature):.0f}°C" if temperature is not None else "--°C"
+        if weather.get("is_live"):
+            sunshine = weather.get("sunshine_hours")
+            sun_detail = f" · {float(sunshine):.1f} saat günəş" if sunshine is not None else ""
+            sunlight_note = f"Bugünkü proqnozla avtomatik sinxron: {condition}, {temperature_label}{sun_detail}."
+        else:
+            sunlight_note = "Günəş göstəricisi canlı hava proqnozu ilə avtomatik yenilənəcək."
+        unit_label = watering_unit_az(unit)
+        water_warning = water >= 95
+        reaction_label = text(plant_reactions.get(plant["id"], "Happy to see you!"), 11, DEEP_GREEN, True)
+        motion_node = ft.Container(
+            left=0, top=0, right=0, bottom=0,
+            alignment=ft.Alignment.CENTER,
+            animate_scale=ft.Animation(190, ft.AnimationCurve.EASE_OUT_BACK),
+            animate_rotation=ft.Animation(190, ft.AnimationCurve.EASE_OUT),
+            animate_offset=ft.Animation(190, ft.AnimationCurve.EASE_OUT),
+            on_click=lambda e, pid=plant["id"]: trigger_plant_tap(pid),
+            content=plant_sprite(plant, 190, 198),
+        )
+        sparkle_node = ft.Container(left=20, top=17, opacity=0, animate_opacity=ft.Animation(260, ft.AnimationCurve.EASE_OUT), content=text("✨  💚  ✨", 19))
+        bubble_node = ft.Container(
+            left=0, right=0, top=0, alignment=ft.Alignment.TOP_CENTER,
+            opacity=0,
+            offset=(0, 0.08),
+            animate_opacity=ft.Animation(260, ft.AnimationCurve.EASE_OUT),
+            animate_offset=ft.Animation(260, ft.AnimationCurve.EASE_OUT),
+            content=ft.Container(content=reaction_label, bgcolor="#F7FFF0E8", border_radius=18,
+                                 padding=ft.Padding.symmetric(horizontal=10, vertical=6), shadow=ft.BoxShadow(blur_radius=12, color="#244B3526", offset=(0, 3))),
+        )
+        water_splash = ft.Container(
+            left=35, top=28, opacity=0, offset=(0, 0.05),
+            animate_opacity=ft.Animation(180, ft.AnimationCurve.EASE_OUT),
+            animate_offset=ft.Animation(520, ft.AnimationCurve.EASE_OUT),
+            content=text("💧  💦  💧", 22),
+        )
+        plant_motion_nodes[plant["id"]] = motion_node
+        reaction_bubbles[plant["id"]] = bubble_node
+        reaction_labels[plant["id"]] = reaction_label
+        reaction_sparkles[plant["id"]] = sparkle_node
+        watering_splashes[plant["id"]] = water_splash
+        sprite_controls: list[ft.Control] = [motion_node, water_splash, sparkle_node, bubble_node]
+        controls: list[ft.Control] = [
+            ft.Row([
+                app_button("×", lambda e: close_plant_overlay(), bgcolor="#EAF3E4", color=DEEP_GREEN),
+                text("BITKİ PROFİLİ", 10, GREEN, True),
+                app_button("Bağa qayıt", lambda e: navigate_to(0), icon=ft.Icons.ARROW_BACK_ROUNDED, bgcolor="#FFF0DA", color="#89521D"),
+            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Container(
+                alignment=ft.Alignment.CENTER,
+                height=205,
+                bgcolor="#E5F4D9",
+                border_radius=34,
+                content=ft.Stack(controls=sprite_controls),
+            ),
+            ft.Column([
+                text(plant.get("name", "Bitki"), 25, DEEP_GREEN, True, text_align=ft.TextAlign.CENTER),
+                text(f"{mood_icon} {mood}  ·  {status_message}", 12, status_color, True, text_align=ft.TextAlign.CENTER),
+                text(f"{plant.get('species', 'Bitki')}  ·  {CATEGORY_LABELS.get(plant.get('category', 'potted'), 'Bitki')}", 11, MUTED, text_align=ft.TextAlign.CENTER),
+                text(mood_message, 11, "#52766A", text_align=ft.TextAlign.CENTER),
+            ], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            watering_screen(plant),
+            app_button(
+                f"Suvar  ·  {amount:g} {unit_label}" if amount else "Bu gün su bəsdir",
+                lambda e, pid=plant["id"]: water_plant(pid),
+                icon=ft.Icons.WATER_DROP_OUTLINED,
+                bgcolor="#1CA9CC",
+                expand=True,
+                disabled=water_warning,
+            ),
+            text("I've had enough water today—too much water can hurt my roots!" if water_warning else weather_tip(plant), 11, RED if water_warning else "#52766A", max_lines=2),
+            panel(ft.Column([
+                ft.Row([text("Günəş", 14, DEEP_GREEN, True), text(f"{sun:.0f}%", 16, ORANGE, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                progress_bar(sun, meter_color(sun, water=False)),
+                text(f"{min(hours, need_hours):.1f} / {need_hours:g} saatlıq gündəlik ehtiyac", 12, MUTED),
+                text(sunlight_note, 11, "#698075", max_lines=3),
+            ], spacing=8), bgcolor="#FFF9E8", padding=13),
+            ft.Row([
+                app_button("✏️ Adını dəyiş", lambda e, pid=plant["id"]: rename_plant(pid), bgcolor="#EEF6E7", color=DEEP_GREEN, expand=True),
+                app_button("📔 Journal", lambda e, pid=plant["id"]: journal_dialog(pid), bgcolor="#FFF0DA", color="#89521D", expand=True),
+            ]),
+            journal_panel(plant),
+            plant_quiz_card(plant),
+            care_log_panel(plant),
+        ]
+        return ft.Column(controls, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+    def close_plant_overlay() -> None:
+        nonlocal active_plant_id
+        active_plant_id = None
+        refresh()
+
+    def pets_screen() -> ft.Control:
+        sync_environment()
+        controls: list[ft.Control] = [screen_heading("Bitki yoldaşların", "Pets", "Bütün bitkilərin və onların bugünkü vəziyyəti.")]
+        if not data["plants"]:
+            controls.append(panel(text("Bağında hələ bitki yoxdur.", 14, MUTED)))
+        else:
+            controls.extend(pet_directory_card(plant) for plant in data["plants"])
+        controls.append(app_button("Add Plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE, expand=True))
+        directory = ft.Column(controls, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        selected = next((plant for plant in data["plants"] if plant.get("id") == active_plant_id), None)
+        if selected is None:
+            return directory
+        return ft.Stack(expand=True, controls=[
+            directory,
+            ft.Container(left=0, top=0, right=0, bottom=0, bgcolor="#881D3525", on_click=lambda e: close_plant_overlay()),
+            ft.Container(
+                left=5, top=5, right=5, bottom=5,
+                bgcolor="#FBFFF7", border=ft.Border.all(1, "#D7EAD0"), border_radius=28,
+                shadow=ft.BoxShadow(blur_radius=22, color="#183C2940", offset=(0, 8)),
+                padding=13,
+                content=plant_detail_overlay(selected),
+            ),
+        ])
+
+    def quest_card(quest: dict[str, Any]) -> ft.Control:
+        complete = bool(data["daily_quests"].get(quest["id"]))
+        action = lambda e, qid=quest["id"]: complete_micro_quest(qid)
+        label = "Done ✓" if complete else quest.get("action", "Do it")
+        disabled = complete
+        return panel(ft.Row([
+            ft.Container(width=42, height=42, bgcolor="#EFF5E9", border_radius=14, alignment=ft.Alignment.CENTER, content=text(quest["icon"], 21)),
+            ft.Column([
+                text(quest["title"], 14, DEEP_GREEN, True),
+                text(f"{quest['detail']} · +{quest['xp']} XP", 12, MUTED),
+            ], spacing=3, expand=True),
+            app_button(label, action, bgcolor="#E8F1E3" if complete else GREEN, color=GREEN if complete else WHITE, disabled=disabled),
+        ], spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=12, bgcolor="#F6FAF2" if complete else WHITE)
+
+    def reminder_card(reminder: dict[str, Any]) -> ft.Control:
+        repeat_names = {"daily": "Daily", "every2": "Every 2 days", "weekends": "Weekends"}
+        due = reminder in due_reminders()
+
+        def toggle(e: Any) -> None:
+            reminder["enabled"] = bool(e.control.value)
+            store.save()
+            refresh()
+
+        def delete(e: Any) -> None:
+            data["reminders"] = [item for item in data["reminders"] if item["id"] != reminder["id"]]
+            store.save()
+            refresh()
+            show_snack("Reminder removed.")
+
+        target = "All plants" if reminder.get("target") == "all" else "Selected plant"
+        return panel(ft.Row([
+            ft.Column([
+                ft.Row([text("🔔", 18), text(reminder.get("title", "Plant care"), 14, DEEP_GREEN, True), text("Due now", 10, GREEN, True) if due else text("", 10)], spacing=6),
+                text(f"{reminder.get('time', '09:00')} · {repeat_names.get(reminder.get('repeat'), 'Daily')} · {target}", 11, MUTED),
+            ], spacing=4, expand=True),
+            ft.Switch(value=bool(reminder.get("enabled", True)), on_change=toggle, active_color=GREEN),
+            ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color=RED, tooltip="Delete reminder", on_click=delete),
+        ], spacing=5, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10)
+
+    def quests_screen() -> ft.Control:
+        sync_environment()
+        done = sum(1 for quest in QUESTS if data["daily_quests"].get(quest["id"]))
+        quest_total = len(QUESTS)
+        controls: list[ft.Control] = [screen_heading("Little steps, big leaves", "Quests & Reminders", "Finish today's quests to find a Dew Drop.")]
+        controls.append(panel(ft.Column([
+            ft.Row([text("Today's mini-quests", 16, DEEP_GREEN, True), text(f"{done} / {quest_total}", 13, GREEN, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.ProgressBar(value=done / quest_total, color=GREEN, bgcolor="#E7EEE3", bar_height=9, border_radius=8),
+            text("Little checks count, even on days your plants do not need water. Finish all three for a Dew Drop. 💧", 12, MUTED),
+        ], spacing=8), bgcolor=LEAF, padding=13))
+        controls.extend(quest_card(quest) for quest in QUESTS)
+        controls.append(ft.Row([
+            text("Care reminders", 19, DEEP_GREEN, True),
+            app_button("+ Add reminder", lambda e: add_reminder_dialog(), icon=ft.Icons.ADD_ALARM, bgcolor="#FFF0DA", color="#89521D"),
+        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
+        if not data["reminders"]:
+            controls.append(panel(text("No reminders yet. Add one when you want a gentle nudge.", 13, MUTED)))
+        controls.extend(reminder_card(reminder) for reminder in data["reminders"])
+        return ft.Column(controls, spacing=12, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+    def scan_history_detail(entry: dict[str, Any]) -> None:
+        plant = {"name": entry.get("name", "Mystery plant"), "species": entry.get("species", "Mystery plant"), "category": entry.get("category", "potted")}
+        try:
+            scanned_time = datetime.fromisoformat(str(entry.get("scanned_at", ""))).strftime("%b %d, %Y · %H:%M")
+        except (TypeError, ValueError):
+            scanned_time = "Earlier discovery"
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text(entry.get("name", "Plant discovery"), 21, DEEP_GREEN, True),
+            content=ft.Column([
+                ft.Row([
+                    ft.Container(width=94, height=106, bgcolor="#E8F5E9", border_radius=20, alignment=ft.Alignment.CENTER,
+                                 content=plant_sprite(plant, 88, 98)),
+                    ft.Column([
+                        text(entry.get("species", "Mystery plant"), 15, GREEN, True),
+                        text(scanned_time, 11, MUTED),
+                        text(entry.get("difficulty", "Growing · ★★"), 11, ORANGE, True),
+                    ], spacing=5, expand=True),
+                ], spacing=12),
+                panel(ft.Column([
+                    text("Plant clue", 13, DEEP_GREEN, True),
+                    text(entry.get("fact", "A new plant discovered in the garden."), 12, INK),
+                    text("Health notes", 13, DEEP_GREEN, True),
+                    text(entry.get("diagnosis", "Plant clues collected."), 12, INK),
+                    text("Little mission", 13, DEEP_GREEN, True),
+                    text(entry.get("mission", "Keep observing its leaves."), 12, INK),
+                ], spacing=6), bgcolor="#F9FBF9", padding=12),
+            ], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO, height=390),
+            actions=[app_button("Close", lambda e: page.pop_dialog())],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def scan_history_card(entry: dict[str, Any]) -> ft.Control:
+        plant = {"name": entry.get("name", "Mystery plant"), "species": entry.get("species", "Mystery plant"), "category": entry.get("category", "potted")}
+        try:
+            scanned_time = datetime.fromisoformat(str(entry.get("scanned_at", ""))).strftime("%b %d · %H:%M")
+        except (TypeError, ValueError):
+            scanned_time = "Earlier discovery"
+        card = panel(ft.Row([
+            ft.Container(width=58, height=62, bgcolor="#E8F5E9", border_radius=16, alignment=ft.Alignment.CENTER,
+                         content=plant_sprite(plant, 54, 58)),
+            ft.Column([
+                text(entry.get("name", "Mystery plant"), 14, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                text(entry.get("species", "Plant discovery"), 11, GREEN, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                text("🕒 " + scanned_time, 10, MUTED),
+            ], spacing=3, expand=True),
+            ft.Icon(ft.Icons.CHEVRON_RIGHT_ROUNDED, color=GREEN, size=22),
+        ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10, bgcolor=WHITE, margin=ft.Margin.only(bottom=7))
+        card.on_click = lambda e, item=entry: scan_history_detail(item)
+        card.ink = True
+        return card
+
+    def run_sample_scan(sample: str) -> None:
+        nonlocal selected_sample, selected_image, selected_image_name, scan_result
+        selected_sample = sample if sample in SAMPLES else "monstera"
+        selected_image = None
+        selected_image_name = ""
+        scan_result = None
+        page.run_task(scan_plant)
+
+    def scanner_screen() -> ft.Control:
+        controls: list[ft.Control] = [screen_heading("Look closely, little detective", "AI Scan 🔍", "Discover a plant, then revisit every clue here.")]
+        controls.append(ft.Container(
+            content=ft.Row([
+                ft.Container(width=48, height=48, bgcolor=WHITE, border_radius=16, alignment=ft.Alignment.CENTER,
+                             content=ft.Icon(ft.Icons.AUTO_AWESOME, color=GREEN, size=26)),
+                ft.Column([
+                    text("Scan a plant", 17, DEEP_GREEN, True),
+                    text("Add a photo or enter a plant yourself", 11, MUTED),
+                ], spacing=2, expand=True),
+                ft.Icon(ft.Icons.ARROW_FORWARD_IOS_ROUNDED, color=GREEN, size=18),
+            ], spacing=11, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            padding=14, border_radius=22, bgcolor="#E8F5E9", ink=True,
+            shadow=ft.BoxShadow(blur_radius=12, color="#182E6C3212", offset=(0, 4)),
+            on_click=lambda e: scan_options_dialog(),
+            tooltip="Choose a photo scan or add a plant manually",
+        ))
+        controls.append(ft.Row([
+            app_button("🍅 Try tomato", lambda e: run_sample_scan("tomato"), bgcolor="#FFF0E9", color="#9A4D36", expand=True),
+            app_button("🌿 Try fern", lambda e: run_sample_scan("fern"), bgcolor="#EAF3E4", color=DEEP_GREEN, expand=True),
+        ], spacing=8))
+        controls.append(app_button("🍃 Try monstera sample", lambda e: run_sample_scan("monstera"), bgcolor="#F0F5EC", color=DEEP_GREEN, expand=True))
+        if scan_busy:
+            controls.append(panel(ft.Row([ft.ProgressRing(width=25, height=25, stroke_width=3, color=GREEN), text("Looking for leaf clues…", 13, GREEN, True)], spacing=9)))
+        elif scan_result:
+            controls.append(panel(ft.Column([
+                ft.Row([text("🌟 Latest plant clue", 17, DEEP_GREEN, True), text(scan_source, 10, GREEN, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                text(scan_result.get("species", "Mystery plant"), 19, GREEN, True),
+                text(f"Care level · {scan_result.get('difficulty', 'Growing · ★★')}", 11, ORANGE, True),
+                text(f"✨ {scan_result.get('fact', '')}", 12, INK),
+                text(f"💚 {scan_result.get('diagnosis', '')}", 12, DEEP_GREEN, True),
+                app_button("Add to My Garden · +50 XP", lambda e: add_scanned_plant(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, expand=True),
+            ], spacing=7), bgcolor=WHITE, padding=14))
+
+        controls.append(ft.Row([
+            text("Scanned Plants History", 19, DEEP_GREEN, True),
+            text(f"{len(data.get('scan_history', []))} saved", 11, GREEN, True),
+        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
+        history = data.get("scan_history", [])
+        if history:
+            controls.extend(scan_history_card(entry) for entry in history)
+        else:
+            controls.append(panel(ft.Row([
+                ft.Container(width=44, height=44, bgcolor="#F1F8F2", border_radius=15, alignment=ft.Alignment.CENTER,
+                             content=text("📚", 23)),
+                ft.Column([
+                    text("Your discoveries will live here", 13, DEEP_GREEN, True),
+                    text("Scan a photo or try a sample to begin your story.", 11, MUTED),
+                ], spacing=3, expand=True),
+            ], spacing=10), bgcolor="#F9FBF9", padding=11))
+        return ft.Column(controls, spacing=11, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+    def scan_options_dialog() -> None:
+        def choose_photo(e: Any) -> None:
+            nonlocal selected_image, selected_image_name, scan_result
+            page.pop_dialog()
+            selected_image = None
+            selected_image_name = ""
+            scan_result = None
+            page.run_task(pick_scan_photo)
+
+        def add_manually(e: Any) -> None:
+            page.pop_dialog()
+            add_plant_dialog()
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("How would you like to add a plant?", 19, DEEP_GREEN, True),
+            content=ft.Column([
+                app_button("Add Photo / Scan", choose_photo, icon=ft.Icons.ADD_PHOTO_ALTERNATE, bgcolor=GREEN, color=WHITE, expand=True),
+                text("Choose a leaf photo, then run the offline or AI scan.", 11, MUTED),
+                app_button("Add Manually", add_manually, icon=ft.Icons.EDIT_OUTLINED, bgcolor="#E8F5E9", color=DEEP_GREEN, expand=True),
+                text("Enter the plant name, type, and watering interval.", 11, MUTED),
+            ], tight=True, spacing=9),
+            actions=[app_button("Cancel", lambda e: page.pop_dialog())],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def buy_decor(decor_id: str) -> None:
+        item = next((item for item in GARDEN_DECOR if item["id"] == decor_id), None)
+        if not item or decor_id in data.get("garden_decor", []):
+            return
+        if int(data.get("xp", 0)) < item["cost"]:
+            show_snack(f"Earn {item['cost'] - int(data.get('xp', 0))} more Care Points to unlock this.", color="#496A80")
+            return
+        data["xp"] = int(data.get("xp", 0)) - item["cost"]
+        data.setdefault("garden_decor", []).append(decor_id)
+        store.save()
+        refresh()
+        show_snack(f"{item['name']} added to your yard! ✨")
+
+    def decor_card(item: dict[str, Any]) -> ft.Control:
+        owned = item["id"] in data.get("garden_decor", [])
+        affordable = int(data.get("xp", 0)) >= item["cost"]
+        return panel(ft.Row([
+            ft.Container(width=44, height=44, bgcolor="#F0F7E9", border_radius=15, alignment=ft.Alignment.CENTER, content=text(item["icon"], 23)),
+            ft.Column([text(item["name"], 14, DEEP_GREEN, True), text(item["detail"], 11, MUTED, max_lines=2)], spacing=2, expand=True),
+            app_button("Owned ✓" if owned else f"{item['cost']} XP", lambda e, did=item["id"]: buy_decor(did), bgcolor="#E8F1E3" if owned else ("#FFF0DA" if affordable else "#F1F2EE"), color=GREEN if owned else ("#89521D" if affordable else MUTED), disabled=owned),
+        ], spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10, bgcolor="#FCFFF9")
+
+    def show_garden_rewards() -> None:
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Garden rewards", 20, DEEP_GREEN, True),
+            content=ft.Column([
+                text(f"Spend Care Points to decorate your yard · {data.get('xp', 0)} points", 12, MUTED),
+                *(decor_card(item) for item in GARDEN_DECOR),
+            ], tight=True, spacing=8, scroll=ft.ScrollMode.AUTO, height=390),
+            actions=[app_button("Close", lambda e: page.pop_dialog())],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def show_profile() -> None:
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Your Greeny Lab profile", 20, DEEP_GREEN, True),
+            content=ft.Column([
+                ft.Row([
+                    ft.CircleAvatar(content=ft.Icon(ft.Icons.PERSON_ROUNDED, color=WHITE, size=28), bgcolor=GREEN, radius=28),
+                    ft.Column([
+                        text(f"{data.get('xp', 0)} Care Points", 16, DEEP_GREEN, True),
+                        text(f"🔥 {data.get('streak', 0)} day care streak · 💧 {data.get('dew_drops', 0)} Dew Drops", 12, MUTED),
+                    ], spacing=3, expand=True),
+                ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                app_button("Achievements & badges", lambda e: (page.pop_dialog(), show_badges()), icon=ft.Icons.EMOJI_EVENTS, bgcolor="#FFF8E1", color=DEEP_GREEN, expand=True),
+                app_button("Garden decorations", lambda e: (page.pop_dialog(), show_garden_rewards()), icon=ft.Icons.YARD_OUTLINED, bgcolor="#E8F5E9", color=DEEP_GREEN, expand=True),
+            ], tight=True, spacing=12),
+            actions=[app_button("Close", lambda e: page.pop_dialog())],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def build_screen() -> ft.Control:
+        if current_tab == 0:
+            return home_screen()
+        if current_tab == 1:
+            return pets_screen()
+        if current_tab == 2:
+            return scanner_screen()
+        return quests_screen()
+
+    top_container = ft.Container(content=header(), width=1120, max_width=1120)
+    body = ft.Container(
+        expand=True,
+        width=1120,
+        max_width=1120,
+        padding=ft.Padding.only(left=18, right=18, top=5, bottom=14),
+    )
+
+    def refresh() -> None:
+        top_container.content = header()
+        body.content = build_screen()
+        page.update()
+
+    def change_garden_preview(e: Any) -> None:
+        nonlocal garden_preview_mode
+        chosen = getattr(e.control, "value", None)
+        if chosen in {"auto", "day", "evening", "rain"}:
+            garden_preview_mode = chosen
+            refresh()
+
+    def navigate(e: Any) -> None:
+        nonlocal current_tab, active_plant_id
+        current_tab = int(e.control.selected_index)
+        if current_tab != 1:
+            active_plant_id = None
+        refresh()
+
+    def navigate_to(index: int) -> None:
+        nonlocal current_tab, active_plant_id
+        current_tab = index
+        if index != 1:
+            active_plant_id = None
+        page.navigation_bar.selected_index = index
+        refresh()
+
+    def open_plant(plant_id: str) -> None:
+        nonlocal active_plant_id
+        if not any(plant.get("id") == plant_id for plant in data["plants"]):
+            return
+        data["selected_plant_id"] = plant_id
+        active_plant_id = plant_id
+        store.save()
+        navigate_to(1)
+
+    def add_care_action(plant: dict[str, Any], action: str, details: str) -> None:
+        append_care_log(plant, action, details)
+        plant["care_actions"] = int(plant.get("care_actions", 0)) + 1
+        plant["last_care_at"] = clock_now().isoformat()
+
+    def care_action(
+        action: str,
+        plant_id: str | None = None,
+        *,
+        drag_units: int = 0,
+        starting_water: float | None = None,
+    ) -> None:
+        sync_environment()
+        plant = get_plant(plant_id)
+        old_water = float(plant.get("water", 0))
+        if action == "water":
+            if drag_units > 0:
+                amount = drag_units
+                unit = "bucket" if plant.get("category") == "tree" else "glass"
+                before = old_water if starting_water is None else starting_water
+                details = f"Watered {formatted_amount(amount, unit)} · hydration {before:.0f}% → {old_water:.0f}% at {temperature_c():.0f}°C"
+            else:
+                amount, unit, gain = water_plan(plant)
+                if amount <= 0 or old_water >= 95:
+                    show_snack("I've had enough water today—too much water can hurt my roots!", color="#496A80")
+                    return
+                plant["water"] = round(clamp(old_water + gain, 0, 100), 1)
+                details = f"Watered {formatted_amount(amount, unit)} · hydration {old_water:.0f}% → {plant['water']:.0f}% at {temperature_c():.0f}°C"
+            add_care_action(plant, "Water", details)
+            if "hydration_hero" not in data["unlocked_badges"]:
+                data["unlocked_badges"].append("hydration_hero")
+            message = f"{plant['name']} got {formatted_amount(amount, unit)}! +15 XP 💧"
+            xp = 15
+        elif action == "scan":
+            details = f"Scanned {plant.get('species', 'a leaf')} · {scan_result.get('diagnosis', 'plant clues found') if scan_result else 'plant clues found'}"
+            add_care_action(plant, "Scan", details)
+            if "plant_detective" not in data["unlocked_badges"]:
+                data["unlocked_badges"].append("plant_detective")
+            discovered_name = str((scan_result or {}).get("species") or plant.get("species", "Mystery plant")).strip()
+            history_entry = {
+                "id": uuid.uuid4().hex[:12],
+                "name": discovered_name.split()[0] if discovered_name else "Mystery plant",
+                "species": discovered_name or "Mystery plant",
+                "category": category_for_species(discovered_name),
+                "scanned_at": clock_now().isoformat(),
+                "fact": str((scan_result or {}).get("fact") or "A new plant discovered in the garden."),
+                "diagnosis": str((scan_result or {}).get("diagnosis") or "Plant clues collected."),
+                "mission": str((scan_result or {}).get("mission") or "Keep observing its leaves."),
+                "difficulty": str((scan_result or {}).get("difficulty") or "Growing · ★★"),
+            }
+            data.setdefault("scan_history", []).insert(0, history_entry)
+            del data["scan_history"][100:]
+            known = {item.casefold() for item in data.get("discovered_plants", [])}
+            if discovered_name.casefold() not in known and len(data.get("discovered_plants", [])) < 20:
+                data.setdefault("discovered_plants", []).append(discovered_name)
+                card = {
+                    "species": discovered_name,
+                    "difficulty": str((scan_result or {}).get("difficulty") or "Growing · ★★"),
+                    "fact": str((scan_result or {}).get("fact") or "Each plant has special clues in its leaves."),
+                }
+                data.setdefault("plant_cards", []).insert(0, card)
+            message = f"Plant Detective! +30 XP for {plant['name']} 🔎"
+            xp = 30
+        else:
+            return
+
+        new_day, streak_message = record_care_day()
+        award_xp(xp)
+        if new_day:
+            award_xp(25)
+            streak_message = (streak_message + " " if streak_message else "") + "Daily care streak bonus +25 XP! 🔥"
+        unlocked = unlock_badges()
+        if streak_message:
+            message += " " + streak_message
+        store.save()
+        refresh()
+        show_snack("Badge unlocked: " + ", ".join(unlocked) + " 🎉" if unlocked else message)
+
+    async def water_plant(plant_id: str) -> None:
+        plant = get_plant(plant_id)
+        if float(plant.get("water", 0)) >= 95:
+            show_snack("I've had enough water today—too much water can hurt my roots!", color="#496A80")
+            return
+        care_action("water", plant_id)
+        await asyncio.sleep(0.04)
+        splash = watering_splashes.get(plant_id)
+        if splash:
+            splash.opacity = 1
+            splash.offset = (0, 0.02)
+            splash.update()
+            await asyncio.sleep(0.12)
+            splash.offset = (0, -0.28)
+            splash.opacity = 0
+            splash.update()
+
+    def trigger_plant_tap(plant_id: str, *, open_profile: bool = False) -> None:
+        plant = get_plant(plant_id)
+        reactions = ("Thanks! I feel great!", "Yay, sunshine!", "Happy to see you!")
+        reaction = reactions[int(plant.get("care_actions", 0)) % len(reactions)]
+        plant_reactions[plant_id] = reaction
+        if open_profile:
+            open_plant(plant_id)
+        else:
+            label = reaction_labels.get(plant_id)
+            if label:
+                label.value = reaction
+                label.update()
+        page.run_task(animate_plant_reaction, plant_id, reaction)
+
+    async def animate_plant_reaction(plant_id: str, reaction: str) -> None:
+        await asyncio.sleep(0.04)
+        motion = plant_motion_nodes.get(plant_id)
+        bubble = reaction_bubbles.get(plant_id)
+        sparkles = reaction_sparkles.get(plant_id)
+        if motion:
+            motion.scale = 1.13
+            motion.rotate = 0.07
+            motion.offset = (0, -0.07)
+            motion.update()
+        if bubble:
+            bubble.opacity = 1
+            bubble.offset = (0, -0.05)
+            bubble.update()
+        if sparkles:
+            sparkles.opacity = 1
+            sparkles.update()
+        await asyncio.sleep(0.19)
+        if motion:
+            motion.scale = 0.98
+            motion.rotate = -0.045
+            motion.update()
+        await asyncio.sleep(0.16)
+        if motion:
+            motion.scale = 1.0
+            motion.rotate = 0
+            motion.offset = (0, 0)
+            motion.update()
+        await asyncio.sleep(0.55)
+        if bubble:
+            bubble.opacity = 0
+            bubble.update()
+        if sparkles:
+            sparkles.opacity = 0
+            sparkles.update()
+        if plant_reactions.get(plant_id) == reaction:
+            plant_reactions.pop(plant_id, None)
+
+    def fast_forward() -> None:
+        data["clock_offset_hours"] = int(data.get("clock_offset_hours", 0)) + 6
+        sync_environment()
+        refresh()
+        show_snack("Six demo hours passed. Water needs were recalculated from the live weather forecast.", color="#496A80")
+
+    def complete_reminder(reminder_id: str) -> None:
+        reminder = next((item for item in data["reminders"] if item.get("id") == reminder_id), None)
+        if not reminder:
+            return
+        reminder["last_done"] = clock_now().date().isoformat()
+        targets = data["plants"] if reminder.get("target") == "all" else [get_plant()]
+        for plant in targets:
+            append_care_log(plant, "Reminder", reminder.get("title", "Care reminder") + " marked done")
+        award_xp(10)
+        store.save()
+        refresh()
+        show_snack("Reminder complete! +10 XP. Nice work! 🌿")
+
+    async def refresh_weather(e: Any = None, *, silent: bool = False) -> None:
+        nonlocal weather_busy
+        if weather_busy:
+            return
+        weather_busy = True
+        refresh()
+        try:
+            sync_environment()
+            location = data.get("weather_location", DEFAULT_LOCATION)
+            live = await asyncio.to_thread(fetch_live_weather, float(location["latitude"]), float(location["longitude"]))
+            data["weather"] = live
+            sync_environment()
+            store.save()
+            if not silent:
+                show_snack(f"Weather refreshed for {location.get('name', 'your garden')}.")
+        except (urllib.error.URLError, TimeoutError, OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+            weather = get_weather()
+            weather["is_live"] = False
+            store.save()
+            if not silent:
+                show_snack("Live weather is unavailable. Your garden can still use its saved weather and care tools.", color="#496A80")
+        finally:
+            weather_busy = False
+            refresh()
+
+    async def weather_refresh_loop() -> None:
+        await refresh_weather(silent=True)
+        while True:
+            await asyncio.sleep(20 * 60)
+            await refresh_weather(silent=True)
+
+    async def weather_scene_loop() -> None:
+        direction = 1
+        rain_tick = 0
+        while True:
+            await asyncio.sleep(0.65)
+            if current_tab != 0 or not weather_scene_nodes:
+                continue
+            weather = get_weather()
+            code = weather.get("weather_code")
+            try:
+                code = int(code) if code is not None else None
+            except (TypeError, ValueError):
+                code = None
+            try:
+                temperature = float(weather.get("temperature") if weather.get("temperature") is not None else 20)
+                wind_speed = float(weather.get("wind_speed") or 0)
+            except (TypeError, ValueError):
+                temperature, wind_speed = 20.0, 0.0
+            night, rainy = garden_weather_state()
+            cloudy = code is not None and code >= 2
+            warm_sun = not night and not rainy and code in (None, 0, 1, 2) and temperature >= 20
+            windy = wind_speed >= 18
+
+            for index, node in enumerate(list(yard_motion_nodes.values())):
+                node.rotate = direction * (0.035 if windy else 0.0) * (1 if index % 2 == 0 else 0.72)
+                node.offset = (direction * (0.018 if windy else 0.0), 0)
+                node.update()
+            sun = weather_scene_nodes.get("sun")
+            if sun:
+                sun.opacity = 0.25 if warm_sun else 0
+                sun.update()
+            sun_disc = weather_scene_nodes.get("sun_disc")
+            if sun_disc:
+                sun_disc.opacity = 0 if night else 1
+                sun_disc.update()
+            cool = weather_scene_nodes.get("cool")
+            if cool:
+                cool.opacity = 0.10 if cloudy or rainy else 0
+                cool.update()
+            night_layer = weather_scene_nodes.get("night")
+            if night_layer:
+                night_layer.opacity = 0.63 if night else 0
+                night_layer.update()
+            moon = weather_scene_nodes.get("moon")
+            if moon:
+                moon.opacity = 1 if night else 0
+                moon.update()
+            for star in weather_scene_nodes.get("stars", []):
+                star.opacity = 0.72 + (0.2 if direction > 0 else 0) if night else 0
+                star.update()
+            for index, firefly in enumerate(weather_scene_nodes.get("fireflies", [])):
+                firefly.opacity = (0.35 if direction > 0 else 0.82) if night and index % 2 == 0 else (0.7 if night else 0)
+                firefly.update()
+            for index, cloud in enumerate(weather_scene_nodes.get("clouds", [])):
+                cloud.offset = (direction * (0.04 if cloudy else 0.012) * (1 if index == 0 else -1), 0)
+                cloud.update()
+            for index, drop in enumerate(weather_scene_nodes.get("rain", [])):
+                phase = (rain_tick + index * 2) % 5
+                drop.opacity = min(0.78, 0.22 + phase * 0.18) if rainy and phase < 4 else 0
+                drop.offset = (0, -0.28 + phase * 0.18)
+                drop.update()
+            rain_tick = (rain_tick + 1) % 5
+            direction *= -1
+
+    def change_location_dialog() -> None:
+        current = data.get("weather_location", DEFAULT_LOCATION)
+        location_field = ft.TextField(label="City or town", value=current.get("name", "Baku"), max_length=60, autofocus=True)
+
+        async def save_location(e: Any) -> None:
+            place = (location_field.value or "").strip()
+            if len(place) < 2:
+                location_field.error_text = "Enter a city or town name."
+                page.update()
+                return
+            try:
+                found = await asyncio.to_thread(geocode_place, place)
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+                found = None
+            if not found:
+                location_field.error_text = "Couldn't find that place. Check the spelling and try again."
+                page.update()
+                return
+            data["weather_location"] = found
+            store.save()
+            page.pop_dialog()
+            await refresh_weather(silent=False)
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Set your garden's weather place", 19, DEEP_GREEN, True),
+            content=location_field,
+            actions=[
+                app_button("Find place", save_location),
+                app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def add_plant_dialog() -> None:
+        name_field = ft.TextField(label="Plant nickname", value="Little Leaf", max_length=24)
+        species_field = ft.TextField(label="Plant type or species", value="Aloe vera", max_length=42)
+        watering_frequency_field = ft.TextField(label="Watering frequency (days)", value="7", max_length=2, keyboard_type=ft.KeyboardType.NUMBER, helper="A gentle reminder interval; check the soil before watering.")
+        category_field = ft.Dropdown(label="Category", value="potted", options=[
+            ft.DropdownOption(key="potted", text="Potted plant"),
+            ft.DropdownOption(key="flower", text="Flower"),
+            ft.DropdownOption(key="herb", text="Herb"),
+            ft.DropdownOption(key="tree", text="Tree"),
+        ])
+
+        def save_plant(e: Any) -> None:
+            name = (name_field.value or "").strip()
+            species = (species_field.value or "").strip()
+            if not name or not species:
+                name_field.error_text = "Add both a nickname and plant type."
+                page.update()
+                return
+            try:
+                watering_frequency = int((watering_frequency_field.value or "").strip())
+            except ValueError:
+                watering_frequency = 0
+            if not 1 <= watering_frequency <= 30:
+                watering_frequency_field.error_text = "Choose a number from 1 to 30 days."
+                page.update()
+                return
+            category = category_field.value or category_for_species(species)
+            plant_id = uuid.uuid4().hex[:10]
+            plant = {
+                "id": plant_id,
+                "name": name,
+                "species": species,
+                "category": category,
+                "watering_frequency_days": watering_frequency,
+                "water": 65.0,
+                "sun": 0.0,
+                "sunlight_hours": 0.0,
+                "sunlight_need_hours": sunlight_need_for({"species": species, "category": category}),
+                "care_actions": 0,
+                "care_log": [],
+                "journal": [],
+                "quiz_date": "",
+                "quiz_answered": False,
+                "last_environment_at": clock_now().isoformat(),
+            }
+            data["plants"].append(plant)
+            data["selected_plant_id"] = plant_id
+            award_xp(20)
+            unlock_badges()
+            store.save()
+            page.pop_dialog()
+            navigate_to(0)
+            show_snack(f"{name} has a new sunny spot in your garden! +20 XP 🌱")
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Plant a new friend", 20, DEEP_GREEN, True),
+            content=ft.Column([name_field, species_field, category_field, watering_frequency_field], tight=True, spacing=9),
+            actions=[
+                app_button("Add to yard", save_plant),
+                app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def rename_plant(plant_id: str) -> None:
+        plant = get_plant(plant_id)
+        name_field = ft.TextField(label="Plant nickname", value=plant.get("name", ""), max_length=24, autofocus=True)
+
+        def save_name(e: Any) -> None:
+            name = (name_field.value or "").strip()
+            if not name:
+                name_field.error_text = "Give your plant a name first."
+                page.update()
+                return
+            plant["name"] = name
+            store.save()
+            page.pop_dialog()
+            refresh()
+            show_snack(f"{name} says hello! 👋")
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Name your plant", 20, DEEP_GREEN, True),
+            content=name_field,
+            actions=[app_button("Save name", save_name), app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN)],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def add_scanned_plant() -> None:
+        if not scan_result:
+            return
+        species = scan_result.get("species", "Mystery plant")
+        category = category_for_species(species)
+        plant_id = uuid.uuid4().hex[:10]
+        plant = {
+            "id": plant_id,
+            "name": species.split()[0],
+            "species": species,
+            "category": category,
+            "watering_frequency_days": default_watering_frequency_days(category),
+            "water": 65.0,
+            "sun": 0.0,
+            "sunlight_hours": 0.0,
+            "sunlight_need_hours": sunlight_need_for({"species": species, "category": category}),
+            "care_actions": 0,
+            "care_log": [],
+            "journal": [],
+            "quiz_date": "",
+            "quiz_answered": False,
+            "last_environment_at": clock_now().isoformat(),
+        }
+        data["plants"].append(plant)
+        data["selected_plant_id"] = plant_id
+        award_xp(50)
+        unlock_badges()
+        store.save()
+        navigate_to(0)
+        show_snack(f"{species} joined your yard! +50 XP 🌱")
+
+    def choose_sample(sample: str) -> None:
+        nonlocal selected_sample, selected_image, selected_image_name, scan_result
+        selected_sample = sample if sample in SAMPLES else "monstera"
+        selected_image = None
+        selected_image_name = ""
+        scan_result = None
+        refresh()
+        show_snack(f"{SAMPLES[selected_sample]['species']} sample ready to scan.")
+
+    def on_file_result(e: ft.FilePickerResultEvent) -> None:
+        nonlocal selected_image, selected_image_name, scan_result, journal_pending_photo
+        if not e.files:
+            return
+        picked = e.files[0]
+        if journal_target_id:
+            if picked.bytes:
+                journal_pending_photo = (picked.name, picked.bytes)
+                show_snack("Photo ready for the growth journal. 📷")
+            else:
+                show_snack("This photo could not be opened. Try another image.", color=RED)
+            return
+        selected_image = picked.bytes
+        selected_image_name = picked.name
+        scan_result = None
+        refresh()
+        show_snack("Leaf photo ready! Tap Scan Plant to look for clues. 📷")
+
+    file_picker = ft.FilePicker(on_result=on_file_result)
+    page.services.append(file_picker)
+
+    async def pick_scan_photo() -> None:
+        nonlocal selected_image, selected_image_name, scan_result
+        try:
+            files = await file_picker.pick_files(allow_multiple=False, with_data=True, file_type=ft.FilePickerFileType.IMAGE)
+        except (OSError, RuntimeError, ValueError):
+            show_snack("Couldn't open that photo picker. Try again or use a sample scan.", color=RED)
+            return
+        if not files:
+            return
+        selected_image = files[0].bytes
+        selected_image_name = files[0].name
+        scan_result = None
+        await scan_plant()
+
+    def offline_diagnosis(sample: str, filename: str = "") -> dict[str, str]:
+        key = sample
+        lower = filename.lower()
+        if "fern" in lower or "dry" in lower:
+            key = "fern"
+        elif "tomato" in lower:
+            key = "tomato"
+        elif "monstera" in lower or "leaf" in lower:
+            key = "monstera"
+        return dict(SAMPLES.get(key, SAMPLES["monstera"]))
+
+    def gemini_diagnosis(image: bytes, filename: str) -> dict[str, str] | None:
+        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key or not image:
+            return None
+        model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+        extension = Path(filename).suffix.lower()
+        mime = {".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}.get(extension, "image/jpeg")
+        prompt = (
+            "You are a friendly plant helper for children under 15. Look at this plant photo. "
+            "Return one compact JSON object with exactly these string keys: species, fact, diagnosis, mission. "
+            "Keep the diagnosis cautious (a photo cannot prove plant health). Make the mission one safe, simple step. "
+            "Never recommend tasting plants, chemicals, sharp tools, or asking a child to handle dangerous objects. "
+            "If unsure, say mystery plant and suggest asking an adult."
+        )
+        payload = {
+            "contents": [{"parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode("ascii")}},
+            ]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=12) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            raw = result["candidates"][0]["content"]["parts"][0]["text"]
+            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+            parsed = json.loads(raw)
+            keys = ("species", "fact", "diagnosis", "mission")
+            if not isinstance(parsed, dict) or any(not isinstance(parsed.get(key), str) for key in keys):
+                return None
+            return {key: parsed[key][:280] for key in keys}
+        except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
+            return None
+
+    async def scan_plant(e: Any = None) -> None:
+        nonlocal scan_busy, scan_result, scan_source
+        if scan_busy:
+            return
+        scan_busy = True
+        refresh()
+        await asyncio.sleep(0.45)
+        result = None
+        if selected_image and os.environ.get("GEMINI_API_KEY"):
+            result = await asyncio.to_thread(gemini_diagnosis, selected_image, selected_image_name)
+        if result:
+            scan_source = "Gemini Vision"
+        else:
+            result = offline_diagnosis(selected_sample, selected_image_name)
+            scan_source = "Offline plant clues"
+        result.setdefault("difficulty", "Growing · ★★")
+        result.setdefault("fact", "Every plant has its own clues in the leaves.")
+        scan_result = result
+        data["last_scan"] = result
+        scan_busy = False
+        care_action("scan", data.get("selected_plant_id"))
+        refresh()
+
+    def add_reminder_dialog() -> None:
+        title_field = ft.TextField(label="Reminder name", value="Water my plant", max_length=36)
+        time_field = ft.TextField(label="Time (24-hour clock)", value="08:00", max_length=5)
+        repeat_field = ft.Dropdown(label="Repeat", value="daily", options=[
+            ft.DropdownOption(key="daily", text="Daily"),
+            ft.DropdownOption(key="every2", text="Every 2 days"),
+            ft.DropdownOption(key="weekends", text="Weekends"),
+        ])
+        target_field = ft.Dropdown(label="Plant target", value="selected", options=[
+            ft.DropdownOption(key="selected", text="Selected plant"),
+            ft.DropdownOption(key="all", text="All plants"),
+        ])
+
+        def save_reminder(e: Any) -> None:
+            title_value = (title_field.value or "").strip()
+            time_value = (time_field.value or "").strip()
+            try:
+                datetime.strptime(time_value, "%H:%M")
+            except ValueError:
+                time_field.error_text = "Use a time like 08:00."
+                page.update()
+                return
+            if not title_value:
+                title_field.error_text = "Add a short reminder name."
+                page.update()
+                return
+            data["reminders"].append({
+                "id": uuid.uuid4().hex[:10],
+                "title": title_value,
+                "time": time_value,
+                "repeat": repeat_field.value or "daily",
+                "target": target_field.value or "selected",
+                "enabled": True,
+                "created": clock_now().date().isoformat(),
+                "last_done": "",
+            })
+            store.save()
+            page.pop_dialog()
+            refresh()
+            show_snack("Your new reminder is ready. 🔔")
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Add a care reminder", 20, DEEP_GREEN, True),
+            content=ft.Column([title_field, time_field, repeat_field, target_field], tight=True, spacing=9, scroll=ft.ScrollMode.AUTO, height=350),
+            actions=[app_button("Save reminder", save_reminder), app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN)],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    top_container.content = header()
+    body.content = build_screen()
+    page.navigation_bar = ft.NavigationBar(
+        selected_index=0,
+        bgcolor="#F8FFFFFF",
+        indicator_color="#DDF0D8",
+        indicator_shape=ft.RoundedRectangleBorder(radius=22),
+        elevation=8,
+        shadow_color="#183C291F",
+        border=ft.Border.all(1, "#E9EFE7"),
+        animation_duration=480,
+        label_padding=7,
+        label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
+        destinations=[
+            ft.NavigationBarDestination(icon=ft.Icons.YARD_OUTLINED, selected_icon=ft.Icons.YARD, label="Garden"),
+            ft.NavigationBarDestination(icon=ft.Icons.SPA_OUTLINED, selected_icon=ft.Icons.LOCAL_FLORIST, label="Pets"),
+            ft.NavigationBarDestination(icon=ft.Icons.IMAGE_SEARCH_OUTLINED, selected_icon=ft.Icons.IMAGE_SEARCH, label="AI Scan"),
+            ft.NavigationBarDestination(icon=ft.Icons.NOTIFICATIONS_OUTLINED, selected_icon=ft.Icons.NOTIFICATIONS, label="Reminders"),
+        ],
+        on_change=navigate,
+    )
+    page.add(top_container, body)
+    store.save()
+    page.run_task(weather_refresh_loop)
+    page.run_task(weather_scene_loop)
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8000))
+    ft.run(
+        main,
+        view=ft.AppView.WEB_BROWSER,
+        host="0.0.0.0",
+        port=port,
+        assets_dir="assets",  # Keep plant illustrations and other files available to the web app.
+    )
