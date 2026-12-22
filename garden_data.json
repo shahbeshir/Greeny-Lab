@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "reference_garden_v1": true,
   "xp": 950,
   "streak": 1,
@@ -21,7 +21,7 @@
       "name": "Limon Ağacı",
       "species": "Lemon tree",
       "category": "tree",
-      "water": 4.1,
+      "water": 3.9,
       "sun": 33.3,
       "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
@@ -49,19 +49,22 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-24T04:06:44",
+      "last_environment_at": "2026-12-24T04:42:56",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
       "watering_frequency_days": 12,
-      "last_care_at": "2026-12-15T04:42:14"
+      "last_care_at": "2026-12-15T04:42:14",
+      "care_path_stage": 0,
+      "care_path_steps": 8,
+      "care_path_progress": 2
     },
     {
       "id": "1996b99260",
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 99.9,
+      "water": 99.6,
       "sun": 33.3,
       "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
@@ -145,19 +148,22 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-24T04:06:44",
+      "last_environment_at": "2026-12-24T04:42:56",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
       "last_care_at": "2026-12-24T03:48:17",
-      "watering_frequency_days": 5
+      "watering_frequency_days": 5,
+      "care_path_stage": 2,
+      "care_path_steps": 6,
+      "care_path_progress": 4
     },
     {
       "id": "reference-fern",
       "species": "Boston fern",
       "name": "Paporotnik",
       "category": "potted",
-      "water": 49.4,
+      "water": 49.1,
       "sun": 50.0,
       "sunlight_hours": 2.0,
       "sunlight_need_hours": 4.0,
@@ -199,18 +205,21 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-24T04:06:44",
+      "last_environment_at": "2026-12-24T04:42:56",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
       "watering_frequency_days": 7,
-      "last_care_at": "2026-12-21T01:29:09"
+      "last_care_at": "2026-12-21T01:29:09",
+      "care_path_stage": 0,
+      "care_path_steps": 6,
+      "care_path_progress": 5
     },
     {
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 99.9,
+      "water": 99.6,
       "sun": 33.3,
       "sunlight_hours": 2.0,
       "care_actions": 22,
@@ -253,12 +262,15 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-24T04:06:44",
+      "last_environment_at": "2026-12-24T04:42:56",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
       "watering_frequency_days": 7,
-      "last_care_at": "2026-12-24T03:48:44"
+      "last_care_at": "2026-12-24T03:48:44",
+      "care_path_stage": 3,
+      "care_path_steps": 6,
+      "care_path_progress": 4
     },
     {
       "id": "reference-palm",
@@ -271,11 +283,14 @@
       "sunlight_need_hours": 6.0,
       "care_actions": 0,
       "care_log": [],
-      "last_environment_at": "2026-12-24T04:06:44",
+      "last_environment_at": "2026-12-24T04:42:56",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "watering_frequency_days": 12
+      "watering_frequency_days": 12,
+      "care_path_stage": 0,
+      "care_path_steps": 6,
+      "care_path_progress": 0
     },
     {
       "id": "86c50bb673",
@@ -291,8 +306,11 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-24T04:06:44",
-      "watering_frequency_days": 7
+      "last_environment_at": "2026-12-24T04:42:56",
+      "watering_frequency_days": 7,
+      "care_path_stage": 0,
+      "care_path_steps": 7,
+      "care_path_progress": 0
     },
     {
       "id": "1bf3fe16dd",
@@ -300,7 +318,7 @@
       "species": "Tomato plant",
       "category": "potted",
       "watering_frequency_days": 7,
-      "water": 14.4,
+      "water": 14.1,
       "sun": 33.3,
       "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
@@ -309,7 +327,10 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-24T04:06:44"
+      "last_environment_at": "2026-12-24T04:42:56",
+      "care_path_stage": 0,
+      "care_path_steps": 5,
+      "care_path_progress": 0
     }
   ],
   "selected_plant_id": "1996b99260",
@@ -382,21 +403,21 @@
     "longitude": 49.89201
   },
   "weather": {
-    "temperature": 5.5,
-    "wind_speed": 2.5,
+    "temperature": 5.6,
+    "wind_speed": 3.0,
     "is_day": false,
     "sunrise": "2026-12-22T08:00",
     "sunset": "2026-12-22T17:17",
-    "humidity": 89.0,
+    "humidity": 90.0,
     "weather_code": 3,
     "condition": "Overcast",
-    "cloud_cover": 91.0,
+    "cloud_cover": 89.0,
     "precipitation": 0.0,
     "sunshine_hours": 3.9,
     "daylight_hours": 9.3,
     "forecast_weather_code": 3,
     "forecast_temperature_max": 9.9,
-    "observed_at": "2026-12-22T22:00",
+    "observed_at": "2026-12-22T22:30",
     "is_live": true
   }
 }
