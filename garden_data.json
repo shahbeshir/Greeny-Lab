@@ -1,12 +1,12 @@
 {
   "version": 6,
   "reference_garden_v1": true,
-  "xp": 895,
+  "xp": 950,
   "streak": 1,
-  "last_care_date": "2026-12-21",
+  "last_care_date": "2026-12-24",
   "dew_drops": 1,
   "clock_offset_hours": 30,
-  "last_quest_date": "2026-12-21",
+  "last_quest_date": "2026-12-24",
   "last_chest_date": "2026-12-21",
   "unlocked_badges": [
     "first_sprout",
@@ -21,9 +21,9 @@
       "name": "Limon Ağacı",
       "species": "Lemon tree",
       "category": "tree",
-      "water": 39.2,
-      "sun": 91.7,
-      "sunlight_hours": 5.5,
+      "water": 4.1,
+      "sun": 33.3,
+      "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
       "care_actions": 2,
       "care_log": [
@@ -49,7 +49,7 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-21T04:15:45",
+      "last_environment_at": "2026-12-24T04:06:44",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
@@ -61,12 +61,19 @@
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 0,
-      "sun": 91.7,
-      "sunlight_hours": 5.5,
+      "water": 99.9,
+      "sun": 33.3,
+      "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
-      "care_actions": 9,
+      "care_actions": 10,
       "care_log": [
+        {
+          "time": "2026-12-24T03:48:17",
+          "action": "Water",
+          "details": "Watered 5 glasses · hydration 0% → 100% at 6°C",
+          "temperature": 5.7,
+          "condition": "Partly cloudy"
+        },
         {
           "time": "2026-12-15T04:47:44",
           "action": "Water",
@@ -138,11 +145,11 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-21T04:15:45",
+      "last_environment_at": "2026-12-24T04:06:44",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
-      "last_care_at": "2026-12-15T04:47:44",
+      "last_care_at": "2026-12-24T03:48:17",
       "watering_frequency_days": 5
     },
     {
@@ -150,9 +157,9 @@
       "species": "Boston fern",
       "name": "Paporotnik",
       "category": "potted",
-      "water": 98.1,
-      "sun": 100,
-      "sunlight_hours": 5.5,
+      "water": 49.4,
+      "sun": 50.0,
+      "sunlight_hours": 2.0,
       "sunlight_need_hours": 4.0,
       "care_actions": 5,
       "care_log": [
@@ -192,7 +199,7 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-21T04:15:45",
+      "last_environment_at": "2026-12-24T04:06:44",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -203,13 +210,20 @@
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 56.8,
-      "sun": 91.7,
-      "sunlight_hours": 5.5,
-      "care_actions": 21,
+      "water": 99.9,
+      "sun": 33.3,
+      "sunlight_hours": 2.0,
+      "care_actions": 22,
       "category": "potted",
       "sunlight_need_hours": 6.0,
       "care_log": [
+        {
+          "time": "2026-12-24T03:48:44",
+          "action": "Water",
+          "details": "Watered 4 glasses · hydration 8% → 100% at 6°C",
+          "temperature": 5.7,
+          "condition": "Partly cloudy"
+        },
         {
           "time": "2026-12-18T03:35:45",
           "action": "Water",
@@ -239,12 +253,12 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-21T04:15:45",
+      "last_environment_at": "2026-12-24T04:06:44",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
       "watering_frequency_days": 7,
-      "last_care_at": "2026-12-18T03:35:45"
+      "last_care_at": "2026-12-24T03:48:44"
     },
     {
       "id": "reference-palm",
@@ -252,12 +266,12 @@
       "name": "Palma",
       "category": "tree",
       "water": 0,
-      "sun": 91.7,
-      "sunlight_hours": 5.5,
+      "sun": 33.3,
+      "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
       "care_actions": 0,
       "care_log": [],
-      "last_environment_at": "2026-12-21T04:15:45",
+      "last_environment_at": "2026-12-24T04:06:44",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -269,15 +283,15 @@
       "species": "Aloe vera",
       "category": "potted",
       "water": 0,
-      "sun": 91.7,
-      "sunlight_hours": 5.5,
+      "sun": 33.3,
+      "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
       "care_actions": 0,
       "care_log": [],
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-21T04:15:45",
+      "last_environment_at": "2026-12-24T04:06:44",
       "watering_frequency_days": 7
     },
     {
@@ -286,23 +300,23 @@
       "species": "Tomato plant",
       "category": "potted",
       "watering_frequency_days": 7,
-      "water": 63.1,
-      "sun": 91.7,
-      "sunlight_hours": 5.5,
+      "water": 14.4,
+      "sun": 33.3,
+      "sunlight_hours": 2.0,
       "sunlight_need_hours": 6.0,
       "care_actions": 0,
       "care_log": [],
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-21T04:15:45"
+      "last_environment_at": "2026-12-24T04:06:44"
     }
   ],
-  "selected_plant_id": "starter-aloe",
+  "selected_plant_id": "1996b99260",
   "daily_quests": {
-    "garden_visit": true,
-    "soil_check": true,
-    "leaf_dust": true
+    "garden_visit": false,
+    "soil_check": false,
+    "leaf_dust": false
   },
   "discovered_plants": [
     "Tomato plant"
@@ -368,21 +382,21 @@
     "longitude": 49.89201
   },
   "weather": {
-    "temperature": 4.7,
-    "wind_speed": 6.9,
+    "temperature": 5.5,
+    "wind_speed": 2.5,
     "is_day": false,
-    "sunrise": "2026-12-19T07:58",
-    "sunset": "2026-12-19T17:16",
-    "humidity": 80.0,
-    "weather_code": 0,
-    "condition": "Clear sky",
-    "cloud_cover": 0.0,
+    "sunrise": "2026-12-22T08:00",
+    "sunset": "2026-12-22T17:17",
+    "humidity": 89.0,
+    "weather_code": 3,
+    "condition": "Overcast",
+    "cloud_cover": 91.0,
     "precipitation": 0.0,
-    "sunshine_hours": 7.1,
+    "sunshine_hours": 3.9,
     "daylight_hours": 9.3,
-    "forecast_weather_code": 2,
-    "forecast_temperature_max": 7.1,
-    "observed_at": "2026-12-19T22:00",
+    "forecast_weather_code": 3,
+    "forecast_temperature_max": 9.9,
+    "observed_at": "2026-12-22T22:00",
     "is_live": true
   }
 }

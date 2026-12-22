@@ -1464,9 +1464,9 @@ def main(page: ft.Page) -> None:
             temperature = entry.get("temperature")
             weather_note = f" · {float(temperature):.0f}°C" if temperature is not None else ""
             controls.append(ft.Row([
-                text({"Water": "💧", "Sunlight": "☀️", "Scan": "🔍", "Reminder": "🔔", "Garden": "🌱", "Soil check": "🪴", "Leaf check": "🍃", "Plant quiz": "❓", "Journal": "📔"}.get(entry.get("action"), "🌿"), 16),
+                text({"Water": "💧", "Sunlight": "☀️", "Scan": "🔍", "Reminder": "🔔", "Garden": "🌱", "Soil check": "🪴", "Leaf check": "🍃", "Plant quiz": "❓", "Journal": "🌿", "Growth note": "🌿"}.get(entry.get("action"), "🌿"), 16),
                 ft.Column([
-                    text(f"{entry.get('action', 'Care')} · {when}", 12, DEEP_GREEN, True),
+                    text(f"{'Growth note' if entry.get('action') == 'Journal' else entry.get('action', 'Care')} · {when}", 12, DEEP_GREEN, True),
                     text(f"{entry.get('details', '')}{weather_note}", 11, MUTED, max_lines=2),
                 ], spacing=2, expand=True),
             ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER))
@@ -1474,7 +1474,7 @@ def main(page: ft.Page) -> None:
 
     def journal_panel(plant: dict[str, Any]) -> ft.Control:
         entries = plant.get("journal", [])[:4]
-        controls: list[ft.Control] = [text("Growth journal", 16, DEEP_GREEN, True)]
+        controls: list[ft.Control] = [text("Growth snapshots", 16, DEEP_GREEN, True)]
         if not entries:
             controls.append(text("Save a note or photo here to compare how your plant grows over time.", 12, MUTED))
         for entry in entries:
@@ -1520,7 +1520,7 @@ def main(page: ft.Page) -> None:
                 entry["photo_data"] = base64.b64encode(photo_bytes).decode("ascii")
             plant.setdefault("journal", []).insert(0, entry)
             del plant["journal"][30:]
-            append_care_log(plant, "Journal", note)
+            append_care_log(plant, "Growth note", note)
             plant["care_actions"] = int(plant.get("care_actions", 0)) + 1
             plant["last_care_at"] = clock_now().isoformat()
             new_day, streak_message = record_care_day()
@@ -1531,7 +1531,7 @@ def main(page: ft.Page) -> None:
             journal_pending_photo = None
             page.pop_dialog()
             refresh()
-            show_snack("Journal saved! +5 Care Points. " + ("Daily streak bonus +25 XP! 🔥" if new_day else streak_message))
+            show_snack("Growth note saved! +5 Care Points. " + ("Daily streak bonus +25 XP! 🔥" if new_day else streak_message))
 
         def cancel_entry(e: Any) -> None:
             nonlocal journal_target_id, journal_pending_photo
@@ -1541,37 +1541,19 @@ def main(page: ft.Page) -> None:
 
         page.show_dialog(ft.AlertDialog(
             modal=True,
-            title=text(f"{plant.get('name', 'Plant')} journal", 20, DEEP_GREEN, True),
+            title=text(f"Growth note · {plant.get('name', 'Plant')}", 20, DEEP_GREEN, True),
             content=ft.Column([note_field, photo_button, text("Photos are stored in this garden save on your device.", 10, MUTED)], tight=True, spacing=9),
             actions=[app_button("Save entry", save_entry), app_button("Cancel", cancel_entry, bgcolor="#E9EFE6", color=DEEP_GREEN)],
             actions_alignment=ft.MainAxisAlignment.END,
         ))
 
-    def pet_directory_card(plant: dict[str, Any]) -> ft.Control:
-        water = float(plant.get("water", 0))
-        sun = float(plant.get("sun", 0))
-        label, _, status_color = plant_status_az(plant)
-        _, unit, _ = water_plan(plant)
-
-        def visit(e: Any) -> None:
-            trigger_plant_tap(plant["id"], open_profile=True)
-
-        card = panel(ft.Row([
-            ft.Container(width=76, height=78, alignment=ft.Alignment.CENTER, bgcolor="#EAF7E7", border_radius=22, content=plant_sprite(plant, 70, 74)),
-            ft.Column([
-                text(plant.get("name", "Bitki"), 16, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-                ft.Container(content=text(label, 10, status_color, True), bgcolor="#FFFFFFD4", border_radius=18, padding=ft.Padding.symmetric(horizontal=9, vertical=4), alignment=ft.Alignment.CENTER_LEFT),
-                text(f"Su {water:.0f}%  ·  Günəş {sun:.0f}%", 11, MUTED, True, max_lines=1),
-                text(("🪣 " if unit == "bucket" else "🥛 ") + watering_unit_az(unit), 10, "#4D6D80", True),
-            ], spacing=5, expand=True),
-            ft.Column([
-                ft.IconButton(icon=ft.Icons.CHEVRON_RIGHT_ROUNDED, icon_color=GREEN, icon_size=24, tooltip="Bax", on_click=visit),
-                text("Bax", 10, GREEN, True),
-            ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-        ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10, bgcolor="#FCFFF9", margin=ft.Margin.only(bottom=9))
-        card.on_click = visit
-        card.ink = True
-        return card
+    def select_path_plant(plant_id: str) -> None:
+        if not any(plant.get("id") == plant_id for plant in data["plants"]):
+            return
+        if data.get("selected_plant_id") != plant_id:
+            data["selected_plant_id"] = plant_id
+            store.save()
+            refresh()
 
     def plant_quiz_card(plant: dict[str, Any]) -> ft.Control:
         today = clock_now().date().isoformat()
@@ -1841,7 +1823,7 @@ def main(page: ft.Page) -> None:
             ], spacing=8), bgcolor="#FFF9E8", padding=13),
             ft.Row([
                 app_button("✏️ Adını dəyiş", lambda e, pid=plant["id"]: rename_plant(pid), bgcolor="#EEF6E7", color=DEEP_GREEN, expand=True),
-                app_button("📔 Journal", lambda e, pid=plant["id"]: journal_dialog(pid), bgcolor="#FFF0DA", color="#89521D", expand=True),
+                app_button("🌱 Growth notes", lambda e, pid=plant["id"]: journal_dialog(pid), bgcolor="#FFF0DA", color="#89521D", expand=True),
             ]),
             journal_panel(plant),
             plant_quiz_card(plant),
@@ -1856,12 +1838,275 @@ def main(page: ft.Page) -> None:
 
     def pets_screen() -> ft.Control:
         sync_environment()
-        controls: list[ft.Control] = [screen_heading("Bitki yoldaşların", "Pets", "Bütün bitkilərin və onların bugünkü vəziyyəti.")]
-        if not data["plants"]:
-            controls.append(panel(text("Bağında hələ bitki yoxdur.", 14, MUTED)))
-        else:
-            controls.extend(pet_directory_card(plant) for plant in data["plants"])
-        controls.append(app_button("Add Plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE, expand=True))
+        plant = get_plant()
+        plant_id = str(plant["id"])
+        plant_actions = int(plant.get("care_actions", 0))
+        plant_level = plant_actions // 3
+        stage_number = min(4, plant_level + 1)
+        stage_titles = ["Let’s get started!", "Roots are growing!", "Leaf by leaf!", "Garden in bloom!"]
+        stage_title = stage_titles[stage_number - 1]
+        water = float(plant.get("water", 0))
+        sun = float(plant.get("sun", 0))
+        care_log = plant.get("care_log", [])
+        watered_before = any(str(entry.get("action", "")).casefold() == "water" for entry in care_log)
+        water_ready = water >= 65 or watered_before
+        forecast_ready = sun >= 40 or bool(get_weather().get("is_live"))
+        soil_ready = bool(data["daily_quests"].get("soil_check"))
+        leaf_ready = bool(data["daily_quests"].get("leaf_dust"))
+        reward_ready = all(bool(data["daily_quests"].get(quest["id"])) for quest in QUESTS)
+        milestone_done = [water_ready, forecast_ready, soil_ready, leaf_ready, reward_ready]
+        active_milestone = next((index for index, done in enumerate(milestone_done) if not done), len(milestone_done))
+
+        controls: list[ft.Control] = [
+            screen_heading("Your plant journey", "Pets", "Choose a plant and grow one little step at a time."),
+        ]
+        stats = [
+            ("☀️", "CARE STREAK", f"{data.get('streak', 0)} days", "#FFF4DB", "#8D6021"),
+            ("🌰", "SEED POINTS", str(data.get("xp", 0)), "#EAF4E7", DEEP_GREEN),
+            ("🌱", "PLANT LEVEL", f"Lvl {plant_level}", "#F0EDF8", "#685687"),
+        ]
+        controls.append(ft.Row([
+            ft.Container(
+                expand=True,
+                border_radius=18,
+                bgcolor=background,
+                border=ft.Border.all(1, "#FFFFFF"),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=9),
+                content=ft.Row([
+                    text(icon, 18),
+                    ft.Column([
+                        text(value, 12, value_color, True, max_lines=1),
+                        text(caption, 7, MUTED, True, max_lines=1),
+                    ], spacing=1, expand=True),
+                ], spacing=5),
+            )
+            for icon, caption, value, background, value_color in stats
+        ], spacing=7))
+
+        controls.append(ft.Row([
+            text("YOUR PLANTS", 10, GREEN, True),
+            text("Tap a pal to switch paths", 9, MUTED),
+        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
+        controls.append(ft.Row([
+            ft.Container(
+                width=76,
+                height=76,
+                padding=5,
+                border_radius=19,
+                bgcolor="#E5F3E0" if candidate.get("id") == plant_id else WHITE,
+                border=ft.Border.all(2 if candidate.get("id") == plant_id else 1, GREEN if candidate.get("id") == plant_id else "#E6EDE3"),
+                ink=True,
+                on_click=lambda e, pid=str(candidate["id"]): select_path_plant(pid),
+                tooltip=candidate.get("name", candidate.get("species", "Plant")),
+                content=ft.Column([
+                    plant_sprite(candidate, 39, 43),
+                    text(candidate.get("name", "Plant"), 8, DEEP_GREEN, candidate.get("id") == plant_id, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
+                ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            )
+            for candidate in data["plants"]
+        ], spacing=7, scroll=ft.ScrollMode.AUTO, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+
+        controls.append(ft.Container(
+            padding=14,
+            border_radius=24,
+            gradient=ft.LinearGradient(
+                begin=ft.Alignment.TOP_LEFT,
+                end=ft.Alignment.BOTTOM_RIGHT,
+                colors=["#2E7D45", "#438F52", "#5A9B59"],
+            ),
+            shadow=ft.BoxShadow(blur_radius=17, color="#245C392B", offset=(0, 6)),
+            content=ft.Row([
+                ft.Column([
+                    text(f"GARDEN · STAGE {stage_number}", 9, "#D9F0CD", True),
+                    text(stage_title, 18, WHITE, True, max_lines=2),
+                    text("A tiny step today helps your plant grow tomorrow.", 10, "#E5F3DC", max_lines=2),
+                ], spacing=3, expand=True),
+                ft.Container(
+                    width=58,
+                    height=62,
+                    border_radius=19,
+                    bgcolor="#FFFFFF2A",
+                    border=ft.Border.all(1, "#FFFFFF4D"),
+                    alignment=ft.Alignment.CENTER,
+                    content=plant_sprite(plant, 48, 56),
+                ),
+            ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        ))
+
+        milestone_labels = ["Water", "Sunlight", "Soil care", "New leaves", "Seed crate"]
+        milestone_icons = ["💧", "☀️", "🧪", "🌱", "🧺"]
+        path_width = min(560, max(270, float(page.width or 430) - 160))
+        slot_width = 100
+        left_slot = 2.0
+        right_slot = path_width - slot_width - 2.0
+        center_slot = (path_width - slot_width) / 2
+        slot_positions = [left_slot, right_slot, left_slot, right_slot, center_slot]
+        node_tops = [12, 126, 240, 354, 468]
+        path_height = 568
+        path_controls: list[ft.Control] = []
+        centers = [(slot_positions[index] + slot_width / 2, node_tops[index] + 32) for index in range(5)]
+        for index in range(4):
+            x1, y1 = centers[index]
+            x2, y2 = centers[index + 1]
+            control_x = (x1 + x2) / 2 + (18 if index % 2 == 0 else -18)
+            control_y = (y1 + y2) / 2
+            dot_color = "#A8C999" if milestone_done[index] else "#D7C7A3"
+            for step in range(1, 9):
+                t = step / 9
+                inverse = 1 - t
+                dot_x = inverse * inverse * x1 + 2 * inverse * t * control_x + t * t * x2
+                dot_y = inverse * inverse * y1 + 2 * inverse * t * control_y + t * t * y2
+                path_controls.append(ft.Container(
+                    left=dot_x - 4,
+                    top=dot_y - 4,
+                    width=8,
+                    height=8,
+                    border_radius=5,
+                    bgcolor=dot_color,
+                    shadow=ft.BoxShadow(blur_radius=3, color="#2A7A6033", offset=(0, 1)),
+                ))
+
+        def activate_milestone(index: int) -> None:
+            if index > active_milestone and not milestone_done[index]:
+                show_snack("Finish the little steps before this one to open it.", color="#66806A")
+                return
+            if index in (0, 1):
+                open_plant(plant_id)
+                return
+            if index == 2:
+                if not soil_ready:
+                    complete_micro_quest("soil_check")
+                else:
+                    open_plant(plant_id)
+                return
+            if index == 3:
+                if not leaf_ready:
+                    complete_micro_quest("leaf_dust")
+                else:
+                    open_plant(plant_id)
+                return
+            if reward_ready:
+                show_snack("Seed crate opened! Your daily care quests are complete. 🌱")
+            else:
+                show_snack("Finish today's little care quests to open the seed crate.", color="#66806A")
+
+        for index, (label, icon) in enumerate(zip(milestone_labels, milestone_icons)):
+            done = milestone_done[index]
+            is_active = index == active_milestone and not done
+            locked = index > active_milestone and not done
+            if done:
+                face, base, icon_color, shown_icon = "#65B96D", "#348048", WHITE, "✓"
+            elif is_active and index == 4:
+                face, base, icon_color, shown_icon = "#EAA65F", "#B96E3B", WHITE, icon
+            elif is_active:
+                face, base, icon_color, shown_icon = "#FFE18A", "#C79634", "#725119", icon
+            else:
+                face, base, icon_color, shown_icon = "#EFF1E8", "#C8CCBB", "#92998A", icon
+
+            def node_hover(e: Any) -> None:
+                e.control.scale = 1.06 if e.data == "true" else 1.0
+                e.control.update()
+
+            circle = ft.Container(
+                width=66,
+                height=66,
+                padding=ft.Padding.only(bottom=4),
+                border_radius=34,
+                bgcolor=base,
+                alignment=ft.Alignment.CENTER,
+                ink=True,
+                on_click=lambda e, step=index: activate_milestone(step),
+                on_hover=node_hover,
+                animate_scale=ft.Animation(190, ft.AnimationCurve.EASE_OUT_BACK),
+                tooltip="Completed" if done else "Start this care step" if is_active else "Complete earlier steps first",
+                shadow=ft.BoxShadow(
+                    blur_radius=14 if is_active else 7,
+                    color="#4E9E5D55" if is_active else "#26433A25",
+                    offset=(0, 4),
+                ),
+                content=ft.Container(
+                    width=57,
+                    height=57,
+                    border_radius=30,
+                    bgcolor=face,
+                    border=ft.Border.all(1, "#FFFFFF80"),
+                    alignment=ft.Alignment.CENTER,
+                    content=text(shown_icon, 23 if done else 21, icon_color, True),
+                ),
+            )
+            path_controls.append(ft.Container(
+                left=slot_positions[index],
+                top=node_tops[index],
+                width=slot_width,
+                height=94,
+                alignment=ft.Alignment.TOP_CENTER,
+                content=ft.Column([
+                    circle,
+                    text(label, 9, DEEP_GREEN if not locked else MUTED, done or is_active, max_lines=1, text_align=ft.TextAlign.CENTER),
+                ], spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            ))
+            if is_active:
+                path_controls.append(ft.Container(
+                    left=slot_positions[index] + 48,
+                    top=node_tops[index] - 3,
+                    width=48,
+                    height=23,
+                    alignment=ft.Alignment.CENTER,
+                    bgcolor="#FFF6D8",
+                    border=ft.Border.all(1, "#F0D995"),
+                    border_radius=13,
+                    shadow=ft.BoxShadow(blur_radius=6, color="#694A1D29", offset=(0, 2)),
+                    content=text("START", 8, "#805C16", True),
+                ))
+
+        path = ft.Container(
+            width=path_width,
+            height=path_height,
+            border_radius=25,
+            bgcolor="#F8F7EC",
+            border=ft.Border.all(1, "#E8E5D4"),
+            content=ft.Stack(width=path_width, height=path_height, controls=path_controls),
+        )
+        leaves_earned = min(3, sum(milestone_done))
+        mascot = ft.Container(
+            width=110,
+            padding=8,
+            border_radius=22,
+            bgcolor="#F0F7E9",
+            border=ft.Border.all(1, "#DDEBD5"),
+            shadow=ft.BoxShadow(blur_radius=12, color="#285B3A18", offset=(0, 4)),
+            ink=True,
+            on_click=lambda e, pid=plant_id: open_plant(pid),
+            tooltip=f"Open {plant.get('name', 'plant')} details",
+            content=ft.Column([
+                text("YOUR PLANT PAL", 7, GREEN, True, text_align=ft.TextAlign.CENTER),
+                ft.Container(
+                    width=88,
+                    height=106,
+                    alignment=ft.Alignment.CENTER,
+                    border_radius=20,
+                    bgcolor="#FFFFFFB8",
+                    content=plant_sprite(plant, 82, 100),
+                ),
+                text(plant.get("name", "Plant friend"), 11, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
+                text("Let's grow together!", 8, MUTED, text_align=ft.TextAlign.CENTER),
+                ft.Row([
+                    text("🍃" if index < leaves_earned else "·", 14, GREEN if index < leaves_earned else "#B8C2B4", index < leaves_earned)
+                    for index in range(3)
+                ], alignment=ft.MainAxisAlignment.CENTER, spacing=3),
+            ], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+        )
+        controls.append(ft.Row([
+            path,
+            mascot,
+        ], spacing=8, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.START))
+        controls.append(ft.Row([
+            ft.Column([
+                text(f"{sum(milestone_done)} of {len(milestone_done)} steps", 12, DEEP_GREEN, True),
+                text("Every little bit of care helps your garden grow.", 10, MUTED),
+            ], spacing=2, expand=True),
+            app_button("Add plant", lambda e: navigate_to(1), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE),
+        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER))
         directory = ft.Column(controls, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         selected = next((plant for plant in data["plants"] if plant.get("id") == active_plant_id), None)
         if selected is None:
@@ -2132,9 +2377,9 @@ def main(page: ft.Page) -> None:
         if current_tab == 0:
             return home_screen()
         if current_tab == 1:
-            return pets_screen()
-        if current_tab == 2:
             return scanner_screen()
+        if current_tab == 2:
+            return pets_screen()
         return quests_screen()
 
     top_container = ft.Container(content=header(), width=1120, max_width=1120)
@@ -2160,14 +2405,14 @@ def main(page: ft.Page) -> None:
     def navigate(e: Any) -> None:
         nonlocal current_tab, active_plant_id
         current_tab = int(e.control.selected_index)
-        if current_tab != 1:
+        if current_tab != 2:
             active_plant_id = None
         refresh()
 
     def navigate_to(index: int) -> None:
         nonlocal current_tab, active_plant_id
         current_tab = index
-        if index != 1:
+        if index != 2:
             active_plant_id = None
         page.navigation_bar.selected_index = index
         refresh()
@@ -2179,7 +2424,7 @@ def main(page: ft.Page) -> None:
         data["selected_plant_id"] = plant_id
         active_plant_id = plant_id
         store.save()
-        navigate_to(1)
+        navigate_to(2)
 
     def add_care_action(plant: dict[str, Any], action: str, details: str) -> None:
         append_care_log(plant, action, details)
@@ -2613,7 +2858,7 @@ def main(page: ft.Page) -> None:
         if journal_target_id:
             if picked.bytes:
                 journal_pending_photo = (picked.name, picked.bytes)
-                show_snack("Photo ready for the growth journal. 📷")
+                show_snack("Photo ready for your growth snapshots. 📷")
             else:
                 show_snack("This photo could not be opened. Try another image.", color=RED)
             return
@@ -2773,9 +3018,9 @@ def main(page: ft.Page) -> None:
         label_padding=7,
         label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
         destinations=[
-            ft.NavigationBarDestination(icon=ft.Icons.YARD_OUTLINED, selected_icon=ft.Icons.YARD, label="Garden"),
+            ft.NavigationBarDestination(icon=ft.Icons.YARD_OUTLINED, selected_icon=ft.Icons.YARD, label="My garden"),
+            ft.NavigationBarDestination(icon=ft.Icons.IMAGE_SEARCH_OUTLINED, selected_icon=ft.Icons.IMAGE_SEARCH, label="AI scan"),
             ft.NavigationBarDestination(icon=ft.Icons.SPA_OUTLINED, selected_icon=ft.Icons.LOCAL_FLORIST, label="Pets"),
-            ft.NavigationBarDestination(icon=ft.Icons.IMAGE_SEARCH_OUTLINED, selected_icon=ft.Icons.IMAGE_SEARCH, label="AI Scan"),
             ft.NavigationBarDestination(icon=ft.Icons.NOTIFICATIONS_OUTLINED, selected_icon=ft.Icons.NOTIFICATIONS, label="Reminders"),
         ],
         on_change=navigate,
@@ -2787,11 +3032,4 @@ def main(page: ft.Page) -> None:
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8000))
-    ft.run(
-        main,
-        view=ft.AppView.WEB_BROWSER,
-        host="0.0.0.0",
-        port=port,
-        assets_dir="assets",  # Keep plant illustrations and other files available to the web app.
-    )
+    ft.run(main)
