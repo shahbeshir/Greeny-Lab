@@ -773,9 +773,13 @@ def main(page: ft.Page) -> None:
     reaction_sparkles: dict[str, ft.Container] = {}
     watering_splashes: dict[str, ft.Container] = {}
     watering_sessions: dict[str, dict[str, Any]] = {}
+    watering_finishing: set[str] = set()
     hydration_fill_nodes: dict[str, ft.Container] = {}
     hydration_percent_nodes: dict[str, ft.Text] = {}
     watering_feedback_nodes: dict[str, ft.Text] = {}
+    watering_targets: dict[str, ft.Container] = {}
+    watering_can_nodes: dict[str, ft.Container] = {}
+    watering_drops_nodes: dict[str, ft.Container] = {}
     path_view_nodes: dict[str, ft.Container] = {}
     path_reveal_pending: set[str] = set()
     yard_motion_nodes: dict[str, ft.Container] = {}
@@ -1340,10 +1344,24 @@ def main(page: ft.Page) -> None:
         for reminder in due_reminders():
             controls.append(due_banner(reminder))
         plants = [garden_plant_tile(plant) for plant in data["plants"]]
-        scene_width = min(float(page.width or 430), 1100)
-        columns = max(1, int((scene_width - 42 + 6) // 128))
+        scene_width = max(144.0, min(float(page.width or 430) - 36, 1084.0))
+        tile_width = 116
+        tile_height = 152
+        columns = max(1, min(len(plants) or 1, int(scene_width // 144)))
         plant_rows = max(1, math.ceil(len(plants) / columns))
-        yard_height = 150 + plant_rows * 160
+        row_gap = 202
+        first_plant_top = 150
+        yard_height = first_plant_top + (plant_rows - 1) * row_gap + tile_height + 20
+        vertical_offsets = (-20, 12, 27, -8, 18, -14, 0)
+        positioned_plants: list[ft.Control] = []
+        cell_width = scene_width / columns
+        for index, tile in enumerate(plants):
+            row, column = divmod(index, columns)
+            horizontal_offset = cell_width * (0.07 if (row + column) % 2 else -0.07)
+            center_x = cell_width * (column + 0.5) + horizontal_offset
+            left = clamp(center_x - tile_width / 2, 8, scene_width - tile_width - 8)
+            top = first_plant_top + row * row_gap + vertical_offsets[index % len(vertical_offsets)]
+            positioned_plants.append(ft.Container(left=left, top=top, content=tile))
         weather = get_weather()
         forecast_label = str(weather.get("condition") or "Forecast garden")
         forecast_code = weather.get("forecast_weather_code", weather.get("weather_code"))
@@ -1450,7 +1468,7 @@ def main(page: ft.Page) -> None:
             text_size=10,
             filled=True,
             fill_color="#F5FFFFFF",
-            border_color="#FFFFFFB8",
+            border=ft.OutlineInputBorder(side=ft.BorderSide(color="#FFFFFFB8")),
             menu_height=210,
             menu_width=124,
             content_padding=ft.Padding.symmetric(horizontal=8, vertical=5),
@@ -1497,10 +1515,7 @@ def main(page: ft.Page) -> None:
                 *night_stars,
                 *fireflies,
                 ft.Container(right=8, top=7, width=106, height=45, content=preview_toggle),
-                ft.Container(
-                    top=126, left=7, right=7, bottom=7,
-                    content=ft.Row(plants, wrap=True, spacing=6, run_spacing=2, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.START),
-                ),
+                *positioned_plants,
             ]),
         )
         controls.append(ft.Column([
@@ -1671,23 +1686,73 @@ def main(page: ft.Page) -> None:
             height=max(5, (bar_height - 10) * water / 100),
             bgcolor=meter_color(water, water=True),
             border_radius=18,
-            animate_size=ft.Animation(520, ft.AnimationCurve.EASE_IN_OUT),
+            animate_size=ft.Animation(130, ft.AnimationCurve.EASE_IN_OUT),
         )
         percent_label = text(f"{water:.0f}%", 14, BLUE, True, text_align=ft.TextAlign.CENTER)
-        feedback = text("Drag on your plant and hold · 1 glass every 3 seconds", 11, MUTED, text_align=ft.TextAlign.CENTER, max_lines=2)
+        feedback = text("Hold the watering can, then move it over your plant.", 11, MUTED, text_align=ft.TextAlign.CENTER, max_lines=2)
         hydration_fill_nodes[plant_id] = fill
         hydration_percent_nodes[plant_id] = percent_label
         watering_feedback_nodes[plant_id] = feedback
         unit = "bucket" if plant.get("category") == "tree" else "glass"
-        unit_word = "bucket" if unit == "bucket" else "glass"
+        water_warning = water >= 95
+
+        drop_zone = ft.Container(
+            left=0, top=0, width=174, height=174,
+            alignment=ft.Alignment.CENTER,
+            bgcolor="#F4F9F1", border=ft.Border.all(2, "#E4EEE0"), border_radius=23,
+            animate_scale=ft.Animation(180, ft.AnimationCurve.EASE_OUT_BACK),
+            content=ft.Stack(width=174, height=174, controls=[
+                ft.Container(left=0, right=0, bottom=0, height=26, bgcolor="#DCEFD4", border_radius=16),
+                ft.Container(left=15, right=15, top=5, bottom=7, alignment=ft.Alignment.CENTER,
+                             content=plant_sprite(plant, 142, 158)),
+            ]),
+        )
+        water_drops = ft.Container(
+            left=77, top=82, width=24, height=58,
+            opacity=0, offset=(0, -0.12),
+            animate_opacity=ft.Animation(130, ft.AnimationCurve.EASE_IN_OUT),
+            animate_offset=ft.Animation(140, ft.AnimationCurve.EASE_IN_OUT),
+            content=ft.Column([
+                text("\U0001F4A7", 15),
+                text("\U0001F4A7", 12),
+            ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+        )
+        watering_drops_nodes[plant_id] = water_drops
+
+        water_can = ft.Container(
+            left=45, top=184, width=84, height=48,
+            rotate=0,
+            animate_position=ft.Animation(90, ft.AnimationCurve.EASE_OUT),
+            animate_rotation=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+            tooltip="Press and slide this can over the plant",
+            content=ft.Stack(width=84, height=48, controls=[
+                ft.Container(left=5, top=17, width=23, height=8, bgcolor="#52AEC5", border_radius=5),
+                ft.Container(left=0, top=18, width=12, height=6, bgcolor="#52AEC5", border_radius=4),
+                ft.Container(left=23, top=15, width=38, height=28, bgcolor="#52AEC5", border_radius=9,
+                             shadow=ft.BoxShadow(blur_radius=5, color="#24517A2C", offset=(0, 2))),
+                ft.Container(left=48, top=8, width=24, height=23, border=ft.Border.all(4, "#52AEC5"), border_radius=14),
+                ft.Container(left=34, top=20, content=ft.Icon(ft.Icons.WATER_DROP_ROUNDED, size=18, color=WHITE)),
+            ]),
+        )
+        watering_can_nodes[plant_id] = water_can
+        gesture_area = ft.GestureDetector(
+            allowed_devices=[ft.PointerDeviceType.MOUSE, ft.PointerDeviceType.TOUCH, ft.PointerDeviceType.STYLUS, ft.PointerDeviceType.TRACKPAD],
+            mouse_cursor=ft.MouseCursor.GRAB,
+            drag_interval=16,
+            on_pan_start=lambda e, pid=plant_id: start_water_can_drag(pid, e),
+            on_pan_update=lambda e, pid=plant_id: update_water_can_drag(pid, e),
+            on_pan_end=lambda e, pid=plant_id: stop_water_can_drag(pid),
+            on_pan_cancel=lambda e, pid=plant_id: stop_water_can_drag(pid),
+            content=ft.Stack(width=174, height=236, controls=[drop_zone, water_drops, water_can]),
+        )
         return panel(ft.Column([
             ft.Row([
                 text("Water", 15, DEEP_GREEN, True),
-                text(f"Usual interval · every {plant.get('watering_frequency_days', default_watering_frequency_days(plant.get('category', 'potted')))} days", 10, MUTED),
+                text(f"Usual interval \u00b7 every {plant.get('watering_frequency_days', default_watering_frequency_days(plant.get('category', 'potted')))} days", 10, MUTED),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             ft.Row([
                 ft.Column([
-                    text("💧", 17, BLUE, True, text_align=ft.TextAlign.CENTER),
+                    text("\U0001F4A7", 17, BLUE, True, text_align=ft.TextAlign.CENTER),
                     ft.Stack(width=52, height=bar_height, controls=[
                         ft.Container(left=0, top=0, right=0, bottom=0, bgcolor="#E7F4FA", border_radius=22,
                                      border=ft.Border.all(1, "#D6EAF3")),
@@ -1695,28 +1760,14 @@ def main(page: ft.Page) -> None:
                     ]),
                     percent_label,
                 ], spacing=7, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-                ft.GestureDetector(
-                    allowed_devices=[ft.PointerDeviceType.MOUSE, ft.PointerDeviceType.TOUCH, ft.PointerDeviceType.STYLUS, ft.PointerDeviceType.TRACKPAD],
-                    mouse_cursor=ft.MouseCursor.GRAB,
-                    drag_interval=25,
-                    on_pan_start=lambda e, pid=plant_id: start_watering_drag(pid),
-                    on_pan_end=lambda e, pid=plant_id: stop_watering_drag(pid),
-                    on_pan_cancel=lambda e, pid=plant_id: stop_watering_drag(pid),
-                    content=ft.Container(
-                        width=174, height=214, alignment=ft.Alignment.CENTER,
-                        bgcolor="#F4F9F1", border_radius=23,
-                        tooltip=f"Press and hold to pour one {unit_word} every 3 seconds",
-                        content=ft.Stack(width=174, height=214, controls=[
-                            ft.Container(left=0, right=0, bottom=0, height=28, bgcolor="#DCEFD4", border_radius=16),
-                            ft.Container(left=15, right=15, top=8, bottom=10, alignment=ft.Alignment.CENTER,
-                                         content=plant_sprite(plant, 142, 186)),
-                            ft.Container(right=9, top=8, content=text("🚿", 25)),
-                        ]),
-                    ),
-                ),
+                gesture_area,
             ], spacing=16, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             feedback,
-            text(f"Press and hold over {plant.get('name', 'your plant')} to pour one {unit_word} every 3 seconds. Release to finish.", 10, MUTED, text_align=ft.TextAlign.CENTER, max_lines=2),
+            text(
+                "I've had enough water today \u2014 too much can hurt my roots!" if water_warning
+                else f"Hold and pour over {plant.get('name', 'your plant')} \u00b7 {unit} for this plant.",
+                10, RED if water_warning else MUTED, text_align=ft.TextAlign.CENTER, max_lines=2,
+            ),
         ], spacing=9, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), bgcolor=WHITE, padding=13)
 
     def update_hydration_display(plant: dict[str, Any], feedback_value: str | None = None) -> None:
@@ -1737,72 +1788,131 @@ def main(page: ft.Page) -> None:
             feedback.value = feedback_value
             feedback.update()
 
-    def start_watering_drag(plant_id: str) -> None:
+    def set_watering_target_state(plant_id: str, pouring: bool) -> None:
+        target = watering_targets.get(plant_id)
+        can = watering_can_nodes.get(plant_id)
+        drops = watering_drops_nodes.get(plant_id)
+        if target:
+            target.bgcolor = "#E8F7DF" if pouring else "#F4F9F1"
+            target.border = ft.Border.all(3 if pouring else 2, "#69B95E" if pouring else "#E4EEE0")
+            target.scale = 1.025 if pouring else 1.0
+            target.update()
+        if can:
+            can.rotate = -0.34 if pouring else 0
+            can.update()
+        if drops:
+            drops.opacity = 1 if pouring else 0
+            drops.offset = (0, 0.12 if pouring else -0.12)
+            drops.update()
+
+    def start_water_can_drag(plant_id: str, e: Any) -> None:
         plant = get_plant(plant_id)
-        if float(plant.get("water", 0)) >= 100 or plant_id in watering_sessions:
-            feedback = watering_feedback_nodes.get(plant_id)
-            if feedback:
-                feedback.value = "I've had enough water today—too much water can hurt my roots!"
-                feedback.color = RED
-                feedback.update()
+        if float(plant.get("water", 0)) >= 100 or plant_id in watering_sessions or plant_id in watering_finishing:
+            return
+        position = getattr(e, "local_position", None)
+        if position is None or not (38 <= position.x <= 136 and 176 <= position.y <= 236):
             return
         watering_sessions[plant_id] = {
             "active": True,
-            "count": 0,
+            "over_plant": False,
             "start_water": float(plant.get("water", 0)),
-            "unit": "bucket" if plant.get("category") == "tree" else "glass",
-            "finalizing": False,
+            "saved_at": 0.0,
+            "pour_ticks": 0,
         }
-        feedback = watering_feedback_nodes.get(plant_id)
-        if feedback:
-            feedback.value = "Watering… keep holding. First pour in 3 seconds."
-            feedback.color = BLUE
-            feedback.update()
-        page.run_task(watering_drag_timer, plant_id)
+        update_water_can_position(plant_id, position.x, position.y)
+        update_hydration_display(plant, "Move the tilted can over the plant to pour.")
+        page.run_task(continuous_watering_loop, plant_id)
 
-    async def watering_drag_timer(plant_id: str) -> None:
+    def update_water_can_drag(plant_id: str, e: Any) -> None:
         session = watering_sessions.get(plant_id)
-        if not session:
+        position = getattr(e, "local_position", None)
+        if not session or not session.get("active") or position is None:
             return
-        while session.get("active"):
-            await asyncio.sleep(3)
-            if not session.get("active") or watering_sessions.get(plant_id) is not session:
-                return
+        update_water_can_position(plant_id, position.x, position.y)
+        is_over_plant = 0 <= position.x <= 174 and 0 <= position.y <= 174
+        if bool(session.get("over_plant")) != is_over_plant:
+            session["over_plant"] = is_over_plant
+            set_watering_target_state(plant_id, is_over_plant)
+            if is_over_plant:
+                update_hydration_display(get_plant(plant_id), "Pouring... let go or move away to stop.")
+            else:
+                update_hydration_display(get_plant(plant_id), "Not pouring. Slide the can back over your plant.")
+
+    def update_water_can_position(plant_id: str, x: float, y: float) -> None:
+        can = watering_can_nodes.get(plant_id)
+        if can is None:
+            return
+        can.left = clamp(x - 42, 0, 90)
+        can.top = clamp(y - 24, 0, 188)
+        can.update()
+
+    async def continuous_watering_loop(plant_id: str) -> None:
+        session = watering_sessions.get(plant_id)
+        if session is None:
+            return
+        while session.get("active") and watering_sessions.get(plant_id) is session:
+            await asyncio.sleep(0.12)
+            if not session.get("active") or not session.get("over_plant"):
+                continue
             plant = get_plant(plant_id)
             current = float(plant.get("water", 0))
             if current >= 100:
-                stop_watering_drag(plant_id)
-                return
-            session["count"] += 1
-            gain_per_unit = 22.0 if session["unit"] == "bucket" else 23.0
-            plant["water"] = round(min(100, current + gain_per_unit), 1)
-            amount_text = formatted_amount(session["count"], session["unit"])
-            update_hydration_display(plant, f"{amount_text} poured · {plant['water']:.0f}% hydration")
-            store.save()
+                session["over_plant"] = False
+                set_watering_target_state(plant_id, False)
+                update_hydration_display(plant, "I'm full! Thanks for the drink.")
+                continue
+            gain = min(100 - current, 8.0 * 0.12)
+            plant["water"] = round(current + gain, 1)
+            session["pour_ticks"] += 1
+            update_hydration_display(plant)
+            drops = watering_drops_nodes.get(plant_id)
+            if drops:
+                drops.offset = (0, 0.12 if session["pour_ticks"] % 2 else -0.12)
+                drops.update()
+            session["saved_at"] += 0.12
+            if session["saved_at"] >= 0.6:
+                session["saved_at"] = 0.0
+                store.save()
             if float(plant["water"]) >= 100:
-                stop_watering_drag(plant_id)
-                return
+                session["over_plant"] = False
+                set_watering_target_state(plant_id, False)
+                update_hydration_display(plant, "I'm full! Thanks for the drink.")
 
-    def stop_watering_drag(plant_id: str) -> None:
-        session = watering_sessions.get(plant_id)
-        if not session or session.get("finalizing"):
+    def stop_water_can_drag(plant_id: str) -> None:
+        session = watering_sessions.pop(plant_id, None)
+        if session is None:
             return
         session["active"] = False
-        session["finalizing"] = True
-        if int(session.get("count", 0)) <= 0:
-            watering_sessions.pop(plant_id, None)
-            feedback = watering_feedback_nodes.get(plant_id)
-            if feedback:
-                feedback.value = "No water poured yet · hold for 3 seconds to start."
-                feedback.color = MUTED
-                feedback.update()
-            return
-        care_action(
-            "water", plant_id,
-            drag_units=int(session["count"]),
-            starting_water=float(session["start_water"]),
-        )
-        watering_sessions.pop(plant_id, None)
+        session["over_plant"] = False
+        set_watering_target_state(plant_id, False)
+        can = watering_can_nodes.get(plant_id)
+        if can:
+            can.left, can.top, can.rotate = 45, 184, 0
+            can.update()
+        starting_water = float(session.get("start_water", 0))
+        poured = max(0.0, float(get_plant(plant_id).get("water", 0)) - starting_water)
+        if poured >= 0.5:
+            watering_finishing.add(plant_id)
+            page.run_task(finalize_continuous_watering, plant_id, starting_water, poured)
+        else:
+            update_hydration_display(get_plant(plant_id), "Hold the can over your plant for a little longer to pour.")
+
+    async def finalize_continuous_watering(plant_id: str, starting_water: float, poured: float) -> None:
+        try:
+            await asyncio.sleep(0.16)
+            care_action("water", plant_id, water_gain=poured, starting_water=starting_water)
+            await asyncio.sleep(0.04)
+            splash = watering_splashes.get(plant_id)
+            if splash:
+                splash.opacity = 1
+                splash.offset = (0, 0.02)
+                splash.update()
+                await asyncio.sleep(0.12)
+                splash.offset = (0, -0.28)
+                splash.opacity = 0
+                splash.update()
+        finally:
+            watering_finishing.discard(plant_id)
 
     def plant_detail_overlay(plant: dict[str, Any]) -> ft.Control:
         water = float(plant.get("water", 0))
@@ -1983,7 +2093,7 @@ def main(page: ft.Page) -> None:
             ),
             app_button(
                 "AI Scan · clear clouds" if checkpoint_ready else "AI Scan",
-                lambda e: navigate_to(1),
+                lambda e: navigate_to(2),
                 icon=ft.Icons.IMAGE_SEARCH_ROUNDED,
                 bgcolor=GREEN if checkpoint_ready else "#E7EEE4",
                 color=WHITE if checkpoint_ready else "#98A597",
@@ -2085,7 +2195,7 @@ def main(page: ft.Page) -> None:
         profile_list = ft.Column(
             controls=[
                 *(pet_profile_card(plant) for plant in data["plants"]),
-                app_button("Add plant", lambda e: navigate_to(1), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE, expand=True),
+                app_button("Add plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE, expand=True),
             ],
             spacing=10,
             scroll=ft.ScrollMode.AUTO,
@@ -2361,9 +2471,9 @@ def main(page: ft.Page) -> None:
         if current_tab == 0:
             return home_screen()
         if current_tab == 1:
-            return scanner_screen()
-        if current_tab == 2:
             return pets_screen()
+        if current_tab == 2:
+            return scanner_screen()
         return quests_screen()
 
     top_container = ft.Container(content=header(), width=1120, max_width=1120)
@@ -2389,14 +2499,14 @@ def main(page: ft.Page) -> None:
     def navigate(e: Any) -> None:
         nonlocal current_tab, active_plant_id
         current_tab = int(e.control.selected_index)
-        if current_tab != 2:
+        if current_tab != 1:
             active_plant_id = None
         refresh()
 
     def navigate_to(index: int) -> None:
         nonlocal current_tab, active_plant_id
         current_tab = index
-        if index != 2:
+        if index != 1:
             active_plant_id = None
         page.navigation_bar.selected_index = index
         refresh()
@@ -2408,7 +2518,7 @@ def main(page: ft.Page) -> None:
         data["selected_plant_id"] = plant_id
         active_plant_id = plant_id
         store.save()
-        navigate_to(2)
+        navigate_to(1)
 
     def add_care_action(plant: dict[str, Any], action: str, details: str) -> str:
         append_care_log(plant, action, details)
@@ -2420,7 +2530,7 @@ def main(page: ft.Page) -> None:
         action: str,
         plant_id: str | None = None,
         *,
-        drag_units: int = 0,
+        water_gain: float | None = None,
         starting_water: float | None = None,
     ) -> str | None:
         sync_environment()
@@ -2428,22 +2538,24 @@ def main(page: ft.Page) -> None:
         old_water = float(plant.get("water", 0))
         path_result = ""
         if action == "water":
-            if drag_units > 0:
-                amount = drag_units
-                unit = "bucket" if plant.get("category") == "tree" else "glass"
-                before = old_water if starting_water is None else starting_water
-                details = f"Watered {formatted_amount(amount, unit)} · hydration {before:.0f}% → {old_water:.0f}% at {temperature_c():.0f}°C"
-            else:
+            unit = "bucket" if plant.get("category") == "tree" else "glass"
+            if water_gain is None:
                 amount, unit, gain = water_plan(plant)
                 if amount <= 0 or old_water >= 95:
-                    show_snack("I've had enough water today—too much water can hurt my roots!", color="#496A80")
+                    show_snack("I've had enough water today\u2014too much water can hurt my roots!", color="#496A80")
                     return
                 plant["water"] = round(clamp(old_water + gain, 0, 100), 1)
-                details = f"Watered {formatted_amount(amount, unit)} · hydration {old_water:.0f}% → {plant['water']:.0f}% at {temperature_c():.0f}°C"
+                before = old_water
+            else:
+                gain = max(0.0, float(water_gain))
+                per_unit = 22.0 if unit == "bucket" else 23.0
+                amount = max(0.1, round(gain / per_unit, 1))
+                before = old_water - gain if starting_water is None else float(starting_water)
+            details = f"Watered {formatted_amount(amount, unit)} \u00b7 hydration {before:.0f}% \u2192 {plant['water']:.0f}% at {temperature_c():.0f}\u00b0C"
             path_result = add_care_action(plant, "Water", details)
             if "hydration_hero" not in data["unlocked_badges"]:
                 data["unlocked_badges"].append("hydration_hero")
-            message = f"{plant['name']} got {formatted_amount(amount, unit)}! +15 XP 💧"
+            message = f"{plant['name']} got {formatted_amount(amount, unit)}! +15 XP \U0001F4A7"
             xp = 15
         elif action == "scan":
             details = f"Scanned {plant.get('species', 'a leaf')} · {scan_result.get('diagnosis', 'plant clues found') if scan_result else 'plant clues found'}"
@@ -2958,7 +3070,7 @@ def main(page: ft.Page) -> None:
         if path_result == "checkpoint_cleared":
             path_reveal_pending.add(target_plant_id)
             open_plant(target_plant_id)
-            page.run_task(animate_path_reveal(target_plant_id))
+            page.run_task(animate_path_reveal, target_plant_id)
 
     def add_reminder_dialog() -> None:
         title_field = ft.TextField(label="Reminder name", value="Water my plant", max_length=36)
@@ -3024,8 +3136,8 @@ def main(page: ft.Page) -> None:
         label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
         destinations=[
             ft.NavigationBarDestination(icon=ft.Icons.YARD_OUTLINED, selected_icon=ft.Icons.YARD, label="My garden"),
-            ft.NavigationBarDestination(icon=ft.Icons.IMAGE_SEARCH_OUTLINED, selected_icon=ft.Icons.IMAGE_SEARCH, label="AI scan"),
             ft.NavigationBarDestination(icon=ft.Icons.SPA_OUTLINED, selected_icon=ft.Icons.LOCAL_FLORIST, label="Pets"),
+            ft.NavigationBarDestination(icon=ft.Icons.IMAGE_SEARCH_OUTLINED, selected_icon=ft.Icons.IMAGE_SEARCH, label="AI scan"),
             ft.NavigationBarDestination(icon=ft.Icons.NOTIFICATIONS_OUTLINED, selected_icon=ft.Icons.NOTIFICATIONS, label="Reminders"),
         ],
         on_change=navigate,

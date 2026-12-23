@@ -1,12 +1,12 @@
 {
   "version": 7,
   "reference_garden_v1": true,
-  "xp": 950,
-  "streak": 1,
-  "last_care_date": "2026-12-24",
+  "xp": 1230,
+  "streak": 2,
+  "last_care_date": "2026-12-25",
   "dew_drops": 1,
   "clock_offset_hours": 30,
-  "last_quest_date": "2026-12-24",
+  "last_quest_date": "2026-12-25",
   "last_chest_date": "2026-12-21",
   "unlocked_badges": [
     "first_sprout",
@@ -21,12 +21,26 @@
       "name": "Limon Ağacı",
       "species": "Lemon tree",
       "category": "tree",
-      "water": 3.5,
-      "sun": 35.0,
-      "sunlight_hours": 2.1,
+      "water": 100,
+      "sun": 65.0,
+      "sunlight_hours": 3.9,
       "sunlight_need_hours": 6.0,
-      "care_actions": 2,
+      "care_actions": 4,
       "care_log": [
+        {
+          "time": "2026-12-25T04:14:47",
+          "action": "Water",
+          "details": "Watered 2.6 buckets · hydration 44% → 100% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:48:18",
+          "action": "Water",
+          "details": "Watered 2 buckets · hydration 0% → 44% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
         {
           "time": "2026-12-15T04:42:14",
           "action": "Plant quiz",
@@ -49,28 +63,35 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-24T05:34:06",
+      "last_environment_at": "2026-12-25T04:15:08",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
       "watering_frequency_days": 12,
-      "last_care_at": "2026-12-15T04:42:14",
+      "last_care_at": "2026-12-25T04:14:47",
       "planted_at": "2026-11-29T05:43:59",
       "care_path_stage": 0,
       "care_path_steps": 8,
-      "care_path_progress": 2
+      "care_path_progress": 4
     },
     {
       "id": "1996b99260",
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 99.2,
-      "sun": 35.0,
-      "sunlight_hours": 2.1,
+      "water": 99.0,
+      "sun": 65.0,
+      "sunlight_hours": 3.9,
       "sunlight_need_hours": 6.0,
-      "care_actions": 10,
+      "care_actions": 11,
       "care_log": [
+        {
+          "time": "2026-12-25T03:43:09",
+          "action": "Water",
+          "details": "Watered 0.5 glasses · hydration 88% → 99% at 6°C",
+          "temperature": 5.5,
+          "condition": "Partly cloudy"
+        },
         {
           "time": "2026-12-24T03:48:17",
           "action": "Water",
@@ -149,28 +170,56 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-24T05:34:06",
+      "last_environment_at": "2026-12-25T04:15:08",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
-      "last_care_at": "2026-12-24T03:48:17",
+      "last_care_at": "2026-12-25T03:43:09",
       "watering_frequency_days": 5,
       "planted_at": "2026-11-29T04:04:30",
       "care_path_stage": 2,
       "care_path_steps": 6,
-      "care_path_progress": 4
+      "care_path_progress": 5
     },
     {
       "id": "reference-fern",
       "species": "Boston fern",
       "name": "Paporotnik",
       "category": "potted",
-      "water": 48.7,
-      "sun": 52.5,
-      "sunlight_hours": 2.1,
+      "water": 99.8,
+      "sun": 97.5,
+      "sunlight_hours": 3.9,
       "sunlight_need_hours": 4.0,
-      "care_actions": 5,
+      "care_actions": 9,
       "care_log": [
+        {
+          "time": "2026-12-25T03:43:22",
+          "action": "Water",
+          "details": "Watered 0.5 glasses · hydration 95% → 100% at 6°C",
+          "temperature": 5.5,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:43:19",
+          "action": "Water",
+          "details": "Watered 0.5 glasses · hydration 83% → 95% at 6°C",
+          "temperature": 5.5,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:43:16",
+          "action": "Water",
+          "details": "Watered 1 glass · hydration 60% → 83% at 6°C",
+          "temperature": 5.5,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:43:14",
+          "action": "Water",
+          "details": "Watered 1 glass · hydration 37% → 60% at 6°C",
+          "temperature": 5.5,
+          "condition": "Partly cloudy"
+        },
         {
           "time": "2026-12-21T01:29:09",
           "action": "Scan",
@@ -207,24 +256,24 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-24T05:34:06",
+      "last_environment_at": "2026-12-25T04:15:08",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
       "watering_frequency_days": 7,
-      "last_care_at": "2026-12-21T01:29:09",
+      "last_care_at": "2026-12-25T03:43:22",
       "planted_at": "2026-12-21T01:28:20",
       "care_path_stage": 0,
       "care_path_steps": 6,
-      "care_path_progress": 5
+      "care_path_progress": 6
     },
     {
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 99.2,
-      "sun": 35.0,
-      "sunlight_hours": 2.1,
+      "water": 87.5,
+      "sun": 65.0,
+      "sunlight_hours": 3.9,
       "care_actions": 22,
       "category": "potted",
       "sunlight_need_hours": 6.0,
@@ -265,7 +314,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-24T05:34:06",
+      "last_environment_at": "2026-12-25T04:15:08",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
@@ -281,13 +330,42 @@
       "species": "Palm tree",
       "name": "Palma",
       "category": "tree",
-      "water": 0,
-      "sun": 35.0,
-      "sunlight_hours": 2.1,
+      "water": 98.9,
+      "sun": 65.0,
+      "sunlight_hours": 3.9,
       "sunlight_need_hours": 6.0,
-      "care_actions": 0,
-      "care_log": [],
-      "last_environment_at": "2026-12-24T05:34:06",
+      "care_actions": 4,
+      "care_log": [
+        {
+          "time": "2026-12-25T03:47:46",
+          "action": "Water",
+          "details": "Watered 0.5 buckets · hydration 88% → 99% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:47:44",
+          "action": "Water",
+          "details": "Watered 0.5 buckets · hydration 77% → 88% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:47:42",
+          "action": "Water",
+          "details": "Watered 1.5 buckets · hydration 44% → 77% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:47:41",
+          "action": "Water",
+          "details": "Watered 2 buckets · hydration 0% → 44% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        }
+      ],
+      "last_environment_at": "2026-12-25T04:15:08",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -295,28 +373,66 @@
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 6,
-      "care_path_progress": 0
+      "care_path_progress": 4,
+      "last_care_at": "2026-12-25T03:47:46"
     },
     {
       "id": "86c50bb673",
       "name": "Little Leaf",
       "species": "Aloe vera",
       "category": "potted",
-      "water": 0,
-      "sun": 35.0,
-      "sunlight_hours": 2.1,
+      "water": 99.8,
+      "sun": 65.0,
+      "sunlight_hours": 3.9,
       "sunlight_need_hours": 6.0,
-      "care_actions": 0,
-      "care_log": [],
+      "care_actions": 5,
+      "care_log": [
+        {
+          "time": "2026-12-25T03:48:03",
+          "action": "Water",
+          "details": "Watered 0.5 glasses · hydration 92% → 100% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:48:01",
+          "action": "Water",
+          "details": "Watered 0.5 glasses · hydration 80% → 92% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:48:00",
+          "action": "Water",
+          "details": "Watered 1 glass · hydration 58% → 80% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:47:58",
+          "action": "Water",
+          "details": "Watered 1 glass · hydration 34% → 58% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        },
+        {
+          "time": "2026-12-25T03:47:56",
+          "action": "Water",
+          "details": "Watered 1.5 glasses · hydration 0% → 34% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        }
+      ],
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-24T05:34:06",
+      "last_environment_at": "2026-12-25T04:15:08",
       "watering_frequency_days": 7,
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 7,
-      "care_path_progress": 0
+      "care_path_progress": 5,
+      "last_care_at": "2026-12-25T03:48:03"
     },
     {
       "id": "1bf3fe16dd",
@@ -324,23 +440,32 @@
       "species": "Tomato plant",
       "category": "potted",
       "watering_frequency_days": 7,
-      "water": 13.7,
-      "sun": 35.0,
-      "sunlight_hours": 2.1,
+      "water": 100,
+      "sun": 65.0,
+      "sunlight_hours": 3.9,
       "sunlight_need_hours": 6.0,
-      "care_actions": 0,
-      "care_log": [],
+      "care_actions": 1,
+      "care_log": [
+        {
+          "time": "2026-12-25T04:15:08",
+          "action": "Water",
+          "details": "Watered 4.3 glasses · hydration 2% → 100% at 5°C",
+          "temperature": 5.3,
+          "condition": "Partly cloudy"
+        }
+      ],
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-24T05:34:06",
+      "last_environment_at": "2026-12-25T04:15:08",
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 5,
-      "care_path_progress": 0
+      "care_path_progress": 1,
+      "last_care_at": "2026-12-25T04:15:08"
     }
   ],
-  "selected_plant_id": "5f5e11ab65",
+  "selected_plant_id": "1bf3fe16dd",
   "daily_quests": {
     "garden_visit": false,
     "soil_check": false,
@@ -410,21 +535,21 @@
     "longitude": 49.89201
   },
   "weather": {
-    "temperature": 6.1,
-    "wind_speed": 5.9,
+    "temperature": 5.3,
+    "wind_speed": 4.3,
     "is_day": false,
-    "sunrise": "2026-12-22T08:00",
-    "sunset": "2026-12-22T17:17",
-    "humidity": 91.0,
+    "sunrise": "2026-12-23T08:00",
+    "sunset": "2026-12-23T17:18",
+    "humidity": 90.0,
     "weather_code": 2,
     "condition": "Partly cloudy",
-    "cloud_cover": 81.0,
+    "cloud_cover": 56.0,
     "precipitation": 0.0,
-    "sunshine_hours": 3.9,
+    "sunshine_hours": 6.7,
     "daylight_hours": 9.3,
     "forecast_weather_code": 3,
-    "forecast_temperature_max": 9.9,
-    "observed_at": "2026-12-22T23:30",
+    "forecast_temperature_max": 9.3,
+    "observed_at": "2026-12-23T22:00",
     "is_live": true
   }
 }
