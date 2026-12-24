@@ -28,3 +28,8 @@ Sunlight is forecast-driven and has no manual action. Daily mini-quests are wate
 ## Scanner
 
 The scanner has built-in offline sample diagnoses. To analyze a picked photo with Gemini Vision, set `GEMINI_API_KEY` before launch. `GEMINI_MODEL` can choose another supported model; the default is `gemini-2.5-flash`. Picked photos stay on-device unless Gemini is enabled.
+
+
+## Azerbaijan city weather
+
+The Garden location bar opens a searchable selector for 18 Azerbaijan cities. The chosen city is saved in `garden_data.json`; live weather and daily sunrise/sunset come from Open-Meteo using `Asia/Baku`, with no weather key or map service required. The Garden preview menu can show sunny, cloudy, rain, snow, thunder, dawn, golden hour, or night scenes.

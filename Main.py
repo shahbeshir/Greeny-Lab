@@ -1,4 +1,4 @@
-"""Plant — a cozy, weather-aware garden game built with modern Flet."""
+﻿"""Plant — a cozy, weather-aware garden game built with modern Flet."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import flet as ft
 
@@ -128,13 +129,35 @@ REFERENCE_PLANTS = [
     {"id": "reference-palm", "species": "Palm tree", "name": "Palma", "category": "tree"},
 ]
 
-DEFAULT_LOCATION = {"name": "Baku, Azerbaijan", "latitude": 40.4093, "longitude": 49.8671}
+AZERBAIJAN_CITIES: dict[str, dict[str, Any]] = {
+    "baku": {"name": "Bakı", "latitude": 40.4093, "longitude": 49.8671, "aliases": ["baki", "baku"]},
+    "ganja": {"name": "Gəncə", "latitude": 40.6828, "longitude": 46.3606, "aliases": ["gence", "ganja"]},
+    "sumqayit": {"name": "Sumqayıt", "latitude": 40.5855, "longitude": 49.6317, "aliases": ["sumqayit", "sumgait"]},
+    "mingachevir": {"name": "Mingəçevir", "latitude": 40.7703, "longitude": 47.0496, "aliases": ["mingacevir", "mingachevir"]},
+    "lankaran": {"name": "Lənkəran", "latitude": 38.7543, "longitude": 48.8506, "aliases": ["lenkeran", "lankaran"]},
+    "sheki": {"name": "Şəki", "latitude": 41.1919, "longitude": 47.1706, "aliases": ["seki", "sheki"]},
+    "gabala": {"name": "Qəbələ", "latitude": 40.9814, "longitude": 47.8458, "aliases": ["qebele", "gabala"]},
+    "quba": {"name": "Quba", "latitude": 41.3611, "longitude": 48.5134, "aliases": ["quba", "guba"]},
+    "shamakhi": {"name": "Şamaxı", "latitude": 40.6314, "longitude": 48.6414, "aliases": ["samaxi", "shamaxi", "shamakhi"]},
+    "nakhchivan": {"name": "Naxçıvan", "latitude": 39.2089, "longitude": 45.4122, "aliases": ["naxcivan", "nakhchivan"]},
+    "shusha": {"name": "Şuşa", "latitude": 39.7601, "longitude": 46.7501, "aliases": ["susa", "shusha"]},
+    "khankendi": {"name": "Xankəndi", "latitude": 39.8177, "longitude": 46.7528, "aliases": ["xankendi", "khankendi"]},
+    "khachmaz": {"name": "Xaçmaz", "latitude": 41.4635, "longitude": 48.8060, "aliases": ["xacmaz", "khachmaz"]},
+    "zaqatala": {"name": "Zaqatala", "latitude": 41.6316, "longitude": 46.6448, "aliases": ["zaqatala"]},
+    "shirvan": {"name": "Şirvan", "latitude": 39.9378, "longitude": 48.9290, "aliases": ["sirvan", "shirvan"]},
+    "yevlakh": {"name": "Yevlax", "latitude": 40.6183, "longitude": 47.1501, "aliases": ["yevlax", "yevlakh"]},
+    "masalli": {"name": "Masallı", "latitude": 39.0353, "longitude": 48.6654, "aliases": ["masalli"]},
+    "qusar": {"name": "Qusar", "latitude": 41.4275, "longitude": 48.4302, "aliases": ["qusar", "qusary"]},
+}
+DEFAULT_LOCATION = {"city_id": "baku", "name": "Bakı", "latitude": 40.4093, "longitude": 49.8671, "timezone": "Asia/Baku"}
 DEFAULT_WEATHER: dict[str, Any] = {
     "temperature": None,
     "wind_speed": None,
     "is_day": None,
     "sunrise": None,
     "sunset": None,
+    "timezone": None,
+    "utc_offset_seconds": None,
     "humidity": None,
     "weather_code": None,
     "condition": "Waiting for live weather",
@@ -147,6 +170,36 @@ DEFAULT_WEATHER: dict[str, Any] = {
     "observed_at": "",
     "is_live": False,
 }
+
+
+def city_search_key(value: str) -> str:
+    folded = (value or "").casefold().translate(str.maketrans({"ı": "i", "ə": "e", "ş": "s", "ç": "c", "ğ": "g", "ö": "o", "ü": "u"}))
+    return " ".join(folded.split())
+
+
+def city_location(city_id: str) -> dict[str, Any]:
+    city = AZERBAIJAN_CITIES.get(city_id, AZERBAIJAN_CITIES["baku"])
+    return {
+        "city_id": city_id if city_id in AZERBAIJAN_CITIES else "baku",
+        "name": city["name"],
+        "latitude": city["latitude"],
+        "longitude": city["longitude"],
+        "timezone": "Asia/Baku",
+    }
+
+
+def resolve_saved_city(saved: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(saved, dict):
+        return city_location("baku")
+    city_id = str(saved.get("city_id") or "").casefold()
+    if city_id in AZERBAIJAN_CITIES:
+        return city_location(city_id)
+    saved_name = city_search_key(str(saved.get("name") or ""))
+    for candidate_id, city in AZERBAIJAN_CITIES.items():
+        labels = [city_search_key(city["name"]), *city["aliases"]]
+        if any(label == saved_name or (label and label in saved_name) for label in labels):
+            return city_location(candidate_id)
+    return city_location("baku")
 
 
 def local_now() -> datetime:
@@ -357,7 +410,7 @@ def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
         "current": "temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,is_day",
         "daily": "weather_code,sunshine_duration,daylight_duration,temperature_2m_max,sunrise,sunset",
         "wind_speed_unit": "kmh",
-        "timezone": "auto",
+        "timezone": "Asia/Baku",
         "forecast_days": 1,
     })
     request = urllib.request.Request(
@@ -392,6 +445,8 @@ def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
         "is_day": bool(int(current["is_day"])) if current.get("is_day") is not None else None,
         "sunrise": daily_time("sunrise"),
         "sunset": daily_time("sunset"),
+        "timezone": payload.get("timezone"),
+        "utc_offset_seconds": int(payload.get("utc_offset_seconds", 0)),
         "humidity": float(current.get("relative_humidity_2m", 50)),
         "weather_code": code,
         "condition": condition,
@@ -404,22 +459,6 @@ def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
         "observed_at": str(current.get("time", "")),
         "is_live": True,
     }
-
-
-def geocode_place(place: str) -> dict[str, Any] | None:
-    params = urllib.parse.urlencode({"name": place, "count": 1, "language": "en", "format": "json"})
-    request = urllib.request.Request(
-        f"https://geocoding-api.open-meteo.com/v1/search?{params}",
-        headers={"User-Agent": "PlantGarden/1.0 (Flet app)"},
-    )
-    with urllib.request.urlopen(request, timeout=8) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    matches = payload.get("results") or []
-    if not matches:
-        return None
-    result = matches[0]
-    label = ", ".join(part for part in (result.get("name"), result.get("admin1"), result.get("country")) if part)
-    return {"name": label or place, "latitude": float(result["latitude"]), "longitude": float(result["longitude"])}
 
 
 def create_default_data(now: datetime) -> dict[str, Any]:
@@ -756,6 +795,7 @@ def main(page: ft.Page) -> None:
 
     store = GardenStore()
     data = store.data
+    data["weather_location"] = resolve_saved_city(data.get("weather_location"))
     current_tab = 0
     active_plant_id: str | None = None
     selected_sample = "monstera"
@@ -765,6 +805,8 @@ def main(page: ft.Page) -> None:
     garden_preview_mode = "auto"
     scan_busy = False
     weather_busy = False
+    weather_refresh_pending = False
+    weather_refresh_pending_silent = True
     scan_source = "Offline plant clues"
     plant_reactions: dict[str, str] = {}
     plant_motion_nodes: dict[str, ft.Container] = {}
@@ -801,43 +843,113 @@ def main(page: ft.Page) -> None:
     def get_weather() -> dict[str, Any]:
         return data.get("weather") or dict(DEFAULT_WEATHER)
 
-    def garden_weather_state() -> tuple[bool, bool]:
+    def location_now() -> datetime:
         weather = get_weather()
-        mode = garden_preview_mode
-        if mode == "day":
-            return False, False
-        if mode == "evening":
-            return True, False
-        if mode == "rain":
-            return False, True
-
-        is_day = weather.get("is_day")
-        if is_day is not None:
-            night = not bool(is_day)
-        else:
+        location = data.get("weather_location", DEFAULT_LOCATION)
+        timezone_name = weather.get("timezone") or location.get("timezone")
+        if not timezone_name and abs(float(location.get("latitude", 0)) - DEFAULT_LOCATION["latitude"]) < 0.02 and abs(float(location.get("longitude", 0)) - DEFAULT_LOCATION["longitude"]) < 0.02:
+            timezone_name = DEFAULT_LOCATION.get("timezone")
+        if timezone_name:
             try:
-                sunrise = datetime.fromisoformat(str(weather.get("sunrise")))
-                sunset = datetime.fromisoformat(str(weather.get("sunset")))
-                current = clock_now()
-                if sunrise.tzinfo and sunset.tzinfo:
-                    current = datetime.now().astimezone()
-                    night = not (sunrise <= current <= sunset)
-                else:
-                    night = not (sunrise.replace(tzinfo=None) <= current <= sunset.replace(tzinfo=None))
-            except (TypeError, ValueError):
-                night = clock_now().hour >= 19 or clock_now().hour < 6
-
-        code = weather.get("weather_code")
+                return datetime.now(ZoneInfo(str(timezone_name))).replace(tzinfo=None)
+            except (ZoneInfoNotFoundError, ValueError):
+                pass
         try:
-            code = int(code) if code is not None else None
+            offset = int(weather.get("utc_offset_seconds") or 0)
+        except (TypeError, ValueError):
+            offset = 0
+        return (datetime.now(timezone.utc) + timedelta(seconds=offset)).replace(tzinfo=None)
+
+    def weather_kind(weather: dict[str, Any] | None = None) -> str:
+        weather = weather or get_weather()
+        try:
+            code = int(weather.get("weather_code")) if weather.get("weather_code") is not None else None
         except (TypeError, ValueError):
             code = None
+        if code is not None and code >= 95:
+            return "thunderstorm"
+        if code is not None and (71 <= code <= 77 or 85 <= code <= 86):
+            return "snow"
+        if code is not None and (51 <= code <= 67 or 80 <= code <= 82):
+            return "rain"
+        if code in (2, 3, 45, 48):
+            return "cloudy"
         try:
-            rain = float(weather.get("precipitation") or 0) > 0.05
+            if float(weather.get("precipitation") or 0) > 0.05:
+                return "rain"
         except (TypeError, ValueError):
-            rain = False
-        rain = rain or (code is not None and (51 <= code <= 82 or code >= 95))
-        return night, rain
+            pass
+        return "clear"
+
+    def garden_scene_state() -> tuple[str, str]:
+        weather = get_weather()
+        kind = weather_kind(weather)
+        preview = garden_preview_mode
+        if preview == "dawn":
+            return "dawn", kind
+        if preview in {"golden", "evening"}:
+            return "golden", kind
+        if preview == "night":
+            return "night", kind
+        if preview == "day":
+            return "day", kind
+        if preview == "rain":
+            return "day", "rain"
+        if preview == "snow":
+            return "day", "snow"
+        if preview == "thunder":
+            return "day", "thunderstorm"
+        if preview == "cloudy":
+            return "day", "cloudy"
+        if preview == "clear":
+            return "day", "clear"
+
+        now = location_now()
+        try:
+            sunrise = datetime.fromisoformat(str(weather.get("sunrise"))).replace(tzinfo=None)
+            sunset = datetime.fromisoformat(str(weather.get("sunset"))).replace(tzinfo=None)
+            rise_minutes = sunrise.hour * 60 + sunrise.minute
+            set_minutes = sunset.hour * 60 + sunset.minute
+            now_minutes = now.hour * 60 + now.minute
+            if rise_minutes - 45 <= now_minutes <= rise_minutes + 75:
+                phase = "dawn"
+            elif set_minutes - 65 <= now_minutes <= set_minutes + 80:
+                phase = "golden"
+            elif rise_minutes + 75 < now_minutes < set_minutes - 65:
+                phase = "day"
+            else:
+                phase = "night"
+        except (TypeError, ValueError):
+            is_day = weather.get("is_day")
+            if is_day is not None:
+                phase = "day" if bool(is_day) else "night"
+            else:
+                phase = "day" if 6 <= now.hour < 19 else "night"
+        return phase, kind
+
+    def daylight_progress() -> float:
+        weather = get_weather()
+        try:
+            sunrise = datetime.fromisoformat(str(weather.get("sunrise"))).replace(tzinfo=None)
+            sunset = datetime.fromisoformat(str(weather.get("sunset"))).replace(tzinfo=None)
+            start = sunrise.hour * 60 + sunrise.minute
+            end = sunset.hour * 60 + sunset.minute
+            current = location_now()
+            minute = current.hour * 60 + current.minute
+            return clamp((minute - start) / max(1, end - start), 0, 1)
+        except (TypeError, ValueError):
+            return clamp((location_now().hour - 6) / 13, 0, 1)
+
+    def scene_palette(phase: str, condition: str) -> tuple[list[str], list[str], str, str, str]:
+        if phase == "dawn":
+            return ["#F2A89A", "#FFE0C1"], ["#B5D97F", "#83BD6B", "#639D59"], ["#A7D873", "#9ACD6B", "#B9DD83"], "#82BA66", "#A94E3E"
+        if phase == "golden":
+            return ["#ECA57D", "#B78CA9"], ["#AFCF79", "#7EAD66", "#618F58"], ["#A9CD76", "#98C06D", "#B3D27E"], "#79AA61", "#80524F"
+        if phase == "night":
+            return ["#111B3A", "#4B5577"], ["#466846", "#345B43", "#254A3A"], ["#52744C", "#486A48", "#5A7950"], "#315540", "#50645B"
+        if condition in {"rain", "thunderstorm", "snow", "cloudy"}:
+            return ["#91A8B6", "#C3D0CC"], ["#A6C986", "#7BAE73", "#5E9163"], ["#A8CF7E", "#9BC677", "#AED285"], "#78AD69", "#536C71"
+        return ["#73CFF1", "#DFF6FF"], ["#C5F184", "#86CF66", "#67B85C"], ["#A9E66D", "#97DC63", "#B3EC70"], "#88D45E", "#456A71"
 
     def temperature_c() -> float:
         current = get_weather().get("temperature")
@@ -1185,7 +1297,7 @@ def main(page: ft.Page) -> None:
         weather = get_weather()
         location = data.get("weather_location", DEFAULT_LOCATION)
         _, icon = weather_description(weather.get("weather_code"))
-        temp = f"{float(weather['temperature']):.0f}°C" if weather.get("temperature") is not None else "--°C"
+        temp = f"{float(weather['temperature']):.0f}\u00b0C" if weather.get("temperature") is not None else "--\u00b0C"
         status = "Live now" if weather.get("is_live") else "Waiting for a connection"
         sunshine = weather.get("sunshine_hours")
         sun_line = f"About {sunshine:g} sunny hours today" if sunshine is not None else "Today's sunshine estimate unavailable"
@@ -1194,46 +1306,63 @@ def main(page: ft.Page) -> None:
             last_update = last_update[11:16]
         details = f"{float(weather['humidity']):.0f}% humidity" if weather.get("humidity") is not None else "Humidity unavailable"
         if last_update:
-            details += f" · updated {last_update}"
+            details += f" \u00b7 updated {last_update}"
         live_color = GREEN if weather.get("is_live") else "#98A398"
+        current_time = location_now().strftime("%H:%M")
+        time_label = text(current_time, 11, DEEP_GREEN, True)
+        weather_scene_nodes["time_label"] = time_label
+        location_button = ft.Container(
+            content=ft.Row([
+                ft.Icon(ft.Icons.LOCATION_ON_OUTLINED, size=18, color=GREEN),
+                ft.Column([
+                    ft.Row([
+                        text("TODAY OUTSIDE", 9, "#61816B", True),
+                        ft.Container(width=6, height=6, border_radius=5, bgcolor=live_color),
+                        text(status, 9, live_color, True),
+                    ], spacing=5),
+                    text(location.get("name", "Your garden"), 17, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                    text(str(weather.get("condition", "Waiting for live weather")), 11, MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                ], spacing=2, expand=True),
+            ], spacing=7, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            border_radius=14,
+            padding=ft.Padding.symmetric(horizontal=6, vertical=5),
+            tooltip="Choose a city or garden location",
+            expand=True,
+        )
         return ft.Container(
             content=ft.Column([
-                ft.Row([
-                    ft.Column([
-                        ft.Row([
-                            text("TODAY OUTSIDE", 9, "#61816B", True),
-                            ft.Container(width=6, height=6, border_radius=5, bgcolor=live_color),
-                            text(status, 9, live_color, True),
-                        ], spacing=5),
-                        text(location.get("name", "Your garden"), 17, DEEP_GREEN, True),
-                        text(str(weather.get("condition", "Waiting for live weather")), 11, MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-                    ], spacing=2, expand=True),
-                    ft.Container(
-                        width=53, height=53, border_radius=19, bgcolor="#FFFFFFC7",
-                        alignment=ft.Alignment.CENTER,
-                        shadow=ft.BoxShadow(blur_radius=12, color="#577D3420", offset=(0, 3)),
-                        content=text(icon, 29),
-                    ),
-                    ft.Column([
-                        text(temp, 23, DEEP_GREEN, True),
-                        text(f"{float(weather['humidity']):.0f}% humidity" if weather.get("humidity") is not None else "Humidity —", 9, MUTED),
-                    ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.END),
-                ], spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Container(
+                    content=ft.Row([
+                        location_button,
+                        ft.Container(
+                            width=48, height=48, border_radius=17, bgcolor="#FFFFFFC7",
+                            alignment=ft.Alignment.CENTER,
+                            shadow=ft.BoxShadow(blur_radius=12, color="#577D3420", offset=(0, 3)),
+                            content=text(icon, 27),
+                        ),
+                        ft.Column([
+                            text(temp, 22, DEEP_GREEN, True),
+                            ft.Row([ft.Icon(ft.Icons.ACCESS_TIME_ROUNDED, size=12, color=MUTED), time_label], spacing=3),
+                        ], spacing=0, horizontal_alignment=ft.CrossAxisAlignment.END),
+                    ], spacing=7, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    on_click=lambda e: change_location_dialog(), ink=True, border_radius=14,
+                    tooltip="Choose a city or garden location",
+                ),
                 ft.Container(height=1, bgcolor="#DCEBE0"),
                 ft.Row([
                     ft.Row([
-                        text("☀️", 15),
+                        text("\u2600\ufe0f", 15),
                         ft.Column([
                             text(sun_line.replace("About ", ""), 10, DEEP_GREEN, True),
                             text(details, 9, MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
                         ], spacing=1),
                     ], spacing=6, expand=True),
-                    app_button("Refresh", lambda e: refresh_weather(), icon=ft.Icons.REFRESH, bgcolor=WHITE, color=DEEP_GREEN, disabled=weather_busy),
-                    app_button("Place", lambda e: change_location_dialog(), icon=ft.Icons.LOCATION_ON_OUTLINED, bgcolor="#E7F1E4", color=DEEP_GREEN),
+                    ft.ProgressRing(width=16, height=16, stroke_width=2, color=GREEN, visible=weather_busy),
+                    app_button("Syncing" if weather_busy else "Refresh", lambda e: refresh_weather(), icon=ft.Icons.REFRESH, bgcolor=WHITE, color=DEEP_GREEN, disabled=weather_busy),
                 ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                text("Weather by Open-Meteo" + (f" · updated {last_update}" if last_update else ""), 8, "#718A78"),
+                text("Weather by Open-Meteo" + (f" \u00b7 updated {last_update}" if last_update else ""), 8, "#718A78"),
             ], spacing=9),
-            padding=15,
+            padding=13,
             border_radius=24,
             border=ft.Border.all(1, "#DCEBE0"),
             gradient=ft.LinearGradient(
@@ -1364,55 +1493,63 @@ def main(page: ft.Page) -> None:
             positioned_plants.append(ft.Container(left=left, top=top, content=tile))
         weather = get_weather()
         forecast_label = str(weather.get("condition") or "Forecast garden")
-        forecast_code = weather.get("forecast_weather_code", weather.get("weather_code"))
-        _, weather_icon = weather_description(forecast_code)
-        sky_top = "#C5F184" if forecast_code is None else "#B6E8F6" if int(forecast_code) in (0, 1, 2) else "#B7D9E3"
-        sky_bottom = "#E7F8E8" if forecast_code is None or int(forecast_code) in (0, 1, 2) else "#E7F1EA"
-        decor = set(data.get("garden_decor", []))
-        scene_night, rainy = garden_weather_state()
         current_code = weather.get("weather_code")
-        current_temp = float(weather.get("temperature") if weather.get("temperature") is not None else 20)
         try:
             current_code = int(current_code) if current_code is not None else None
         except (TypeError, ValueError):
             current_code = None
-        cloudy = rainy or (current_code is not None and current_code >= 2)
-        warm_sun = not scene_night and not rainy and current_code in (None, 0, 1, 2) and current_temp >= 20
-        if scene_night:
-            sky_top, sky_bottom = "#182344", "#41456D"
-            grass_colors = ["#466846", "#345B43", "#254A3A"]
-            hill_colors = ("#52744C", "#486A48", "#5A7950")
-            ground_color = "#315540"
-        elif rainy:
-            sky_top, sky_bottom = "#9BAFBA", "#C3D0CC"
-            grass_colors = ["#B1D58B", "#86B976", "#689D63"]
-            hill_colors = ("#A8CF7E", "#9BC677", "#AED285")
-            ground_color = "#78AD69"
-        else:
-            grass_colors = ["#C5F184", "#86CF66", "#67B85C"]
-            hill_colors = ("#A9E66D", "#97DC63", "#B3EC70")
-            ground_color = "#88D45E"
+        _, weather_icon = weather_description(current_code)
+        decor = set(data.get("garden_decor", []))
+        phase, condition = garden_scene_state()
+        scene_night = phase == "night"
+        rainy = condition in {"rain", "thunderstorm"}
+        snowing = condition == "snow"
+        cloudy = condition in {"cloudy", "rain", "thunderstorm", "snow"}
+        current_temp = float(weather.get("temperature") if weather.get("temperature") is not None else 20)
+        warm_sun = not scene_night and condition == "clear"
+        sky_colors, grass_colors, hill_colors, ground_color, scene_text_color = scene_palette(phase, condition)
+        sky_top, sky_bottom = sky_colors
 
+        sun_progress = daylight_progress()
+        sun_left = 18 + sun_progress * max(24, scene_width - 86)
+        sun_top = 16 + 42 * abs(2 * sun_progress - 1)
+        grass_node = ft.Container(
+            left=0, top=0, right=0, bottom=0,
+            gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=grass_colors),
+            border_radius=24,
+        )
+        sky_node = ft.Container(
+            left=0, top=0, right=0, height=164,
+            gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=[sky_top, sky_bottom]),
+        )
+        hill_nodes = [
+            ft.Container(left=-34, top=86, width=390, height=126, bgcolor=hill_colors[0], border_radius=150),
+            ft.Container(right=-44, top=103, width=365, height=118, bgcolor=hill_colors[1], border_radius=150),
+            ft.Container(left=128, top=126, width=370, height=106, bgcolor=hill_colors[2], border_radius=150),
+        ]
+        ground_node = ft.Container(left=0, top=151, right=0, bottom=0, bgcolor=ground_color)
         sun_glow = ft.Container(
-            left=-12, top=-20, width=210, height=210, border_radius=110,
+            left=sun_left - 78, top=sun_top - 78, width=204, height=204, border_radius=110,
             gradient=ft.RadialGradient(colors=["#48FFD54F", "#00FFD54F"]),
-            opacity=0.20 if warm_sun else 0,
+            opacity=0.27 if warm_sun else 0,
             animate_opacity=ft.Animation(900, ft.AnimationCurve.EASE_IN_OUT),
+            animate_position=ft.Animation(1200, ft.AnimationCurve.EASE_IN_OUT),
         )
         night_overlay = ft.Container(
             left=0, top=0, right=0, bottom=0,
-            bgcolor="#182344", opacity=0.63 if scene_night else 0,
+            bgcolor="#182344", opacity=0.20 if scene_night else 0,
             animate_opacity=ft.Animation(1000, ft.AnimationCurve.EASE_IN_OUT),
         )
         cool_tint = ft.Container(
             left=0, top=0, right=0, bottom=0,
-            bgcolor="#6396B7", opacity=0.10 if rainy else 0.045 if cloudy else 0,
+            bgcolor="#6396B7", opacity=0.13 if rainy else 0.07 if cloudy else 0,
             animate_opacity=ft.Animation(900, ft.AnimationCurve.EASE_IN_OUT),
         )
-        sun_disc = ft.Container(left=22, top=18, width=48, height=48, bgcolor="#FFE78E", border_radius=30,
+        sun_disc = ft.Container(left=sun_left, top=sun_top, width=48, height=48, bgcolor="#FFE78E", border_radius=30,
                                 opacity=0 if scene_night else 1,
                                 shadow=ft.BoxShadow(blur_radius=24, color="#FFF0B966", offset=(0, 0)),
-                                animate_opacity=ft.Animation(850, ft.AnimationCurve.EASE_IN_OUT))
+                                animate_opacity=ft.Animation(850, ft.AnimationCurve.EASE_IN_OUT),
+                                animate_position=ft.Animation(1200, ft.AnimationCurve.EASE_IN_OUT))
         moon = ft.Container(left=19, top=13, opacity=1 if scene_night else 0,
                             animate_opacity=ft.Animation(850, ft.AnimationCurve.EASE_IN_OUT),
                             content=text("🌙", 40))
@@ -1429,18 +1566,47 @@ def main(page: ft.Page) -> None:
                          animate_opacity=ft.Animation(700, ft.AnimationCurve.EASE_IN_OUT))
             for x, y in ((35, 225), (325, 245), (82, 335), (280, 390))
         ]
-        cloud_a = ft.Container(left=82, top=20, content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=42, color="#EAF9F8"), animate_offset=ft.Animation(1800, ft.AnimationCurve.EASE_IN_OUT))
-        cloud_b = ft.Container(right=82, top=38, content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=31, color="#F4FCF7"), animate_offset=ft.Animation(2100, ft.AnimationCurve.EASE_IN_OUT))
+        cloud_a = ft.Container(left=82, top=20, opacity=0.72 if cloudy and not scene_night else 0.16 if not scene_night else 0,
+                               content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=42, color="#EAF9F8"),
+                               animate_offset=ft.Animation(1800, ft.AnimationCurve.EASE_IN_OUT),
+                               animate_opacity=ft.Animation(800, ft.AnimationCurve.EASE_IN_OUT))
+        cloud_b = ft.Container(right=82, top=38, opacity=0.56 if cloudy and not scene_night else 0.12 if not scene_night else 0,
+                               content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=31, color="#F4FCF7"),
+                               animate_offset=ft.Animation(2100, ft.AnimationCurve.EASE_IN_OUT),
+                               animate_opacity=ft.Animation(800, ft.AnimationCurve.EASE_IN_OUT))
         rain_drops = [
-            ft.Container(left=123 + index * 31, top=74 + (index % 2) * 21, opacity=0.60 if rainy else 0,
-                         animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_IN_OUT),
-                          animate_offset=ft.Animation(650, ft.AnimationCurve.EASE_IN_OUT),
-                         content=text("⋅", 26, "#5DA8D4", True))
-            for index in range(4)
+            ft.Container(left=18 + index * max(18, (scene_width - 42) / 10), top=82 + (index * 47) % max(70, yard_height - 100),
+                         opacity=0, animate_opacity=ft.Animation(250, ft.AnimationCurve.EASE_IN_OUT),
+                         content=ft.Icon(ft.Icons.WATER_DROP_ROUNDED, size=12 + index % 3 * 2, color="#67B8E0"))
+            for index in range(10)
         ]
-        weather_scene_nodes.update({"sun": sun_glow, "sun_disc": sun_disc, "cool": cool_tint, "night": night_overlay,
-                                    "moon": moon, "stars": night_stars, "fireflies": fireflies,
-                                    "clouds": [cloud_a, cloud_b], "rain": rain_drops})
+        snowflakes = [
+            ft.Container(left=14 + index * max(18, (scene_width - 34) / 9), top=75 + (index * 61) % max(70, yard_height - 95),
+                         opacity=0, animate_opacity=ft.Animation(350, ft.AnimationCurve.EASE_IN_OUT),
+                         content=text("\u2744", 12 + index % 3 * 2, "#F7FFFF", True))
+            for index in range(9)
+        ]
+        rain_ripples = [
+            ft.Container(left=22 + index * max(24, (scene_width - 66) / 4), top=yard_height - 64 - (index % 2) * 16,
+                         width=26, height=7, border=ft.Border.all(1, "#8CC3CE"), border_radius=12,
+                         opacity=0, animate_opacity=ft.Animation(350, ft.AnimationCurve.EASE_IN_OUT),
+                         animate_scale=ft.Animation(450, ft.AnimationCurve.EASE_IN_OUT))
+            for index in range(5)
+        ]
+        lightning_flash = ft.Container(left=0, top=0, right=0, bottom=0, bgcolor="#F1F6FF", opacity=0,
+                                       animate_opacity=ft.Animation(100, ft.AnimationCurve.EASE_OUT))
+        scene_label = ft.Column([
+            text("TODAY IN YOUR GARDEN", 10, scene_text_color, True),
+            text(f"{weather_icon}  {forecast_label} - {current_temp:.0f}\u00b0C", 10, scene_text_color, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+        ], spacing=2)
+        weather_scene_nodes.update({
+            "phase": phase, "condition": condition, "scene_width": scene_width, "scene_height": yard_height,
+            "sky": sky_node, "grass": grass_node, "ground": ground_node, "hills": hill_nodes,
+            "sun": sun_glow, "sun_disc": sun_disc, "cool": cool_tint, "night": night_overlay,
+            "moon": moon, "stars": night_stars, "fireflies": fireflies,
+            "clouds": [cloud_a, cloud_b], "rain": rain_drops, "snow": snowflakes,
+            "ripples": rain_ripples, "lightning": lightning_flash, "scene_label": scene_label,
+        })
         yard_extras: list[ft.Control] = []
         if "butterflies" in decor:
             yard_extras.extend([
@@ -1457,22 +1623,28 @@ def main(page: ft.Page) -> None:
             label="Preview",
             options=[
                 ft.DropdownOption(key="auto", text="Auto"),
+                ft.DropdownOption(key="dawn", text="Dawn"),
                 ft.DropdownOption(key="day", text="Day"),
-                ft.DropdownOption(key="evening", text="Evening"),
+                ft.DropdownOption(key="golden", text="Golden hour"),
+                ft.DropdownOption(key="night", text="Night"),
                 ft.DropdownOption(key="rain", text="Rain"),
+                ft.DropdownOption(key="snow", text="Snow"),
+                ft.DropdownOption(key="thunder", text="Thunder"),
+                ft.DropdownOption(key="cloudy", text="Cloudy"),
+                ft.DropdownOption(key="clear", text="Sunny"),
             ],
             on_select=change_garden_preview,
-            width=106,
+            width=118,
             height=45,
             dense=True,
             text_size=10,
             filled=True,
             fill_color="#F5FFFFFF",
             border=ft.OutlineInputBorder(side=ft.BorderSide(color="#FFFFFFB8")),
-            menu_height=210,
-            menu_width=124,
+            menu_height=310,
+            menu_width=140,
             content_padding=ft.Padding.symmetric(horizontal=8, vertical=5),
-            tooltip="Preview day, cozy evening, or rain",
+            tooltip="Preview Weather / Time",
         )
         yard = ft.Container(
             height=yard_height,
@@ -1481,40 +1653,30 @@ def main(page: ft.Page) -> None:
             shadow=ft.BoxShadow(blur_radius=24, color="#25523124", offset=(0, 9)),
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             content=ft.Stack(expand=True, controls=[
-                ft.Container(left=0, top=0, right=0, bottom=0, gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=grass_colors), border_radius=24),
-                ft.Container(
-                    left=0, top=0, right=0, height=164,
-                    gradient=ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=[sky_top, sky_bottom]),
-                ),
-                ft.Container(left=-34, top=86, width=390, height=126, bgcolor=hill_colors[0], border_radius=150),
-                ft.Container(right=-44, top=103, width=365, height=118, bgcolor=hill_colors[1], border_radius=150),
-                ft.Container(left=128, top=126, width=370, height=106, bgcolor=hill_colors[2], border_radius=150),
-                sun_disc,
+                grass_node,
+                sky_node,
+                *hill_nodes,
+                ground_node,
                 sun_glow,
+                sun_disc,
                 cloud_a,
                 cloud_b,
-                ft.Container(
-                    left=82, top=17, right=125,
-                    content=ft.Row([
-                        ft.Column([
-                            text("Bu gün bağda", 12, DEEP_GREEN, True),
-                            text(f"{weather_icon}  {forecast_label}", 10, "#456A71", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-                        ], spacing=2, expand=True),
-                    ], spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                ),
-                ft.Container(top=151, left=0, right=0, bottom=0, bgcolor=ground_color),
+                ft.Container(left=82, top=17, right=135, content=scene_label),
                 ft.Container(left=8, top=258, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=19, color="#FFF8D8"), rotate=-0.1, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
                 ft.Container(right=12, top=291, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=16, color="#F6A7A8"), rotate=0.08, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
                 ft.Container(left=34, bottom=72, content=ft.Icon(ft.Icons.GRASS, size=18, color="#4F9A48")),
                 ft.Container(right=44, bottom=82, content=ft.Icon(ft.Icons.GRASS, size=16, color="#519A48")),
-                *rain_drops,
-                *yard_extras,
                 cool_tint,
                 night_overlay,
                 moon,
                 *night_stars,
                 *fireflies,
-                ft.Container(right=8, top=7, width=106, height=45, content=preview_toggle),
+                *rain_drops,
+                *snowflakes,
+                *rain_ripples,
+                lightning_flash,
+                *yard_extras,
+                ft.Container(right=8, top=7, width=118, height=45, content=preview_toggle),
                 *positioned_plants,
             ]),
         )
@@ -2492,7 +2654,7 @@ def main(page: ft.Page) -> None:
     def change_garden_preview(e: Any) -> None:
         nonlocal garden_preview_mode
         chosen = getattr(e.control, "value", None)
-        if chosen in {"auto", "day", "evening", "rain"}:
+        if chosen in {"auto", "dawn", "day", "golden", "night", "rain", "snow", "thunder", "cloudy", "clear"}:
             garden_preview_mode = chosen
             refresh()
 
@@ -2701,8 +2863,10 @@ def main(page: ft.Page) -> None:
         show_snack("Reminder complete! +10 XP. AI Scan checkpoint ready." if checkpoint_ready else "Reminder complete! +10 XP. Nice work! 🌿")
 
     async def refresh_weather(e: Any = None, *, silent: bool = False) -> None:
-        nonlocal weather_busy
+        nonlocal weather_busy, weather_refresh_pending, weather_refresh_pending_silent
         if weather_busy:
+            weather_refresh_pending_silent = weather_refresh_pending_silent and silent if weather_refresh_pending else silent
+            weather_refresh_pending = True
             return
         weather_busy = True
         refresh()
@@ -2724,6 +2888,11 @@ def main(page: ft.Page) -> None:
         finally:
             weather_busy = False
             refresh()
+            if weather_refresh_pending:
+                should_be_silent = weather_refresh_pending_silent
+                weather_refresh_pending = False
+                weather_refresh_pending_silent = True
+                page.run_task(refresh_weather, silent=should_be_silent)
 
     async def weather_refresh_loop() -> None:
         await refresh_weather(silent=True)
@@ -2732,100 +2901,183 @@ def main(page: ft.Page) -> None:
             await refresh_weather(silent=True)
 
     async def weather_scene_loop() -> None:
-        direction = 1
-        rain_tick = 0
+        tick = 0
         while True:
-            await asyncio.sleep(0.65)
+            await asyncio.sleep(0.7)
             if current_tab != 0 or not weather_scene_nodes:
                 continue
+            tick += 1
             weather = get_weather()
-            code = weather.get("weather_code")
-            try:
-                code = int(code) if code is not None else None
-            except (TypeError, ValueError):
-                code = None
+            phase, condition = garden_scene_state()
             try:
                 temperature = float(weather.get("temperature") if weather.get("temperature") is not None else 20)
                 wind_speed = float(weather.get("wind_speed") or 0)
             except (TypeError, ValueError):
                 temperature, wind_speed = 20.0, 0.0
-            night, rainy = garden_weather_state()
-            cloudy = code is not None and code >= 2
-            warm_sun = not night and not rainy and code in (None, 0, 1, 2) and temperature >= 20
-            windy = wind_speed >= 18
+            rainy = condition in {"rain", "thunderstorm"}
+            snowing = condition == "snow"
+            cloudy = condition in {"cloudy", "rain", "thunderstorm", "snow"}
+            stormy = condition == "thunderstorm"
+            night = phase == "night"
+            wind_strength = clamp(wind_speed / 70, 0, 1)
+            palette_key = (phase, condition)
+
+            if weather_scene_nodes.get("palette_key") != palette_key:
+                sky_colors, grass_colors, hill_colors, ground_color, scene_text_color = scene_palette(phase, condition)
+                sky = weather_scene_nodes.get("sky")
+                if sky:
+                    sky.gradient = ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=sky_colors)
+                    sky.update()
+                grass = weather_scene_nodes.get("grass")
+                if grass:
+                    grass.gradient = ft.LinearGradient(begin=ft.Alignment.TOP_CENTER, end=ft.Alignment.BOTTOM_CENTER, colors=grass_colors)
+                    grass.update()
+                ground = weather_scene_nodes.get("ground")
+                if ground:
+                    ground.bgcolor = ground_color
+                    ground.update()
+                for index, hill in enumerate(weather_scene_nodes.get("hills", [])):
+                    hill.bgcolor = hill_colors[index]
+                    hill.update()
+                label = weather_scene_nodes.get("scene_label")
+                if label and len(label.controls) > 1:
+                    label.controls[0].color = scene_text_color
+                    label.controls[1].color = scene_text_color
+                    label.controls[1].value = f"{weather_description(weather.get('weather_code'))[1]}  {weather.get('condition', 'Weather')} - {temperature:.0f}\u00b0C"
+                    label.update()
+                weather_scene_nodes["palette_key"] = palette_key
 
             for index, node in enumerate(list(yard_motion_nodes.values())):
-                node.rotate = direction * (0.035 if windy else 0.0) * (1 if index % 2 == 0 else 0.72)
-                node.offset = (direction * (0.018 if windy else 0.0), 0)
+                sway = math.sin(tick * 0.72 + index * 1.4) * wind_strength * 0.085
+                node.rotate = sway
+                node.offset = (math.sin(tick * 0.54 + index) * wind_strength * 0.025, 0)
+                node.opacity = 0.91 if night else 1
                 node.update()
+
+            progress = daylight_progress()
+            if garden_preview_mode == "dawn":
+                progress = 0.08
+            elif garden_preview_mode in {"golden", "evening"}:
+                progress = 0.92
+            elif garden_preview_mode == "day":
+                progress = 0.48
+            width = float(weather_scene_nodes.get("scene_width", 430))
+            sun_left = 18 + progress * max(24, width - 86)
+            sun_top = 16 + 42 * abs(2 * progress - 1)
             sun = weather_scene_nodes.get("sun")
             if sun:
-                sun.opacity = 0.25 if warm_sun else 0
+                sun.left, sun.top = sun_left - 78, sun_top - 78
+                sun.opacity = 0.30 if not night and condition == "clear" and temperature >= 12 else 0.13 if phase in {"dawn", "golden"} else 0
                 sun.update()
             sun_disc = weather_scene_nodes.get("sun_disc")
             if sun_disc:
+                sun_disc.left, sun_disc.top = sun_left, sun_top
                 sun_disc.opacity = 0 if night else 1
+                sun_disc.bgcolor = "#FFD58A" if phase in {"dawn", "golden"} else "#FFE78E"
                 sun_disc.update()
             cool = weather_scene_nodes.get("cool")
             if cool:
-                cool.opacity = 0.10 if cloudy or rainy else 0
+                cool.opacity = 0.20 if rainy else 0.13 if snowing or cloudy else 0
                 cool.update()
             night_layer = weather_scene_nodes.get("night")
             if night_layer:
-                night_layer.opacity = 0.63 if night else 0
+                night_layer.opacity = 0.24 if night else 0
                 night_layer.update()
             moon = weather_scene_nodes.get("moon")
             if moon:
                 moon.opacity = 1 if night else 0
                 moon.update()
-            for star in weather_scene_nodes.get("stars", []):
-                star.opacity = 0.72 + (0.2 if direction > 0 else 0) if night else 0
+            for index, star in enumerate(weather_scene_nodes.get("stars", [])):
+                star.opacity = (0.65 + 0.3 * ((tick + index) % 4) / 3) if night else 0
                 star.update()
             for index, firefly in enumerate(weather_scene_nodes.get("fireflies", [])):
-                firefly.opacity = (0.35 if direction > 0 else 0.82) if night and index % 2 == 0 else (0.7 if night else 0)
+                firefly.opacity = (0.35 if (tick + index) % 3 else 0.9) if night else 0
                 firefly.update()
             for index, cloud in enumerate(weather_scene_nodes.get("clouds", [])):
-                cloud.offset = (direction * (0.04 if cloudy else 0.012) * (1 if index == 0 else -1), 0)
+                cloud.offset = (math.sin(tick * 0.12 + index * 2) * (0.035 + wind_strength * 0.05), 0)
+                cloud.opacity = (0.78 if rainy else 0.70 if snowing else 0.67 if cloudy else 0.13) if not night else (0.34 if cloudy else 0)
+                cloud.content.color = "#A9B8C3" if rainy else "#CBD3D7" if snowing or cloudy else "#F4FCF7"
                 cloud.update()
+            yard_height = float(weather_scene_nodes.get("scene_height", 420))
             for index, drop in enumerate(weather_scene_nodes.get("rain", [])):
-                phase = (rain_tick + index * 2) % 5
-                drop.opacity = min(0.78, 0.22 + phase * 0.18) if rainy and phase < 4 else 0
-                drop.offset = (0, -0.28 + phase * 0.18)
+                drop.top = float(drop.top or 80) + 10 + index % 3 * 2
+                if drop.top > yard_height - 55:
+                    drop.top = 74 + index * 9
+                drop.opacity = 0.72 if rainy else 0
+                drop.rotate = -0.22 - wind_strength * 0.18
                 drop.update()
-            rain_tick = (rain_tick + 1) % 5
-            direction *= -1
+            for index, flake in enumerate(weather_scene_nodes.get("snow", [])):
+                flake.top = float(flake.top or 75) + 3 + index % 3
+                if flake.top > yard_height - 55:
+                    flake.top = 72 + index * 11
+                flake.left = float(flake.left or 0) + math.sin(tick * 0.18 + index) * 1.1
+                flake.opacity = 0.88 if snowing else 0
+                flake.update()
+            for index, ripple in enumerate(weather_scene_nodes.get("ripples", [])):
+                ripple.opacity = (0.48 if (tick + index) % 3 == 0 else 0.2) if rainy else 0
+                ripple.scale = 1.12 if tick % 2 else 0.88
+                ripple.update()
+            lightning = weather_scene_nodes.get("lightning")
+            if lightning:
+                lightning.opacity = 0.18 if stormy and tick % 38 == 0 else 0
+                lightning.update()
+            time_label = weather_scene_nodes.get("time_label")
+            if time_label:
+                time_label.value = location_now().strftime("%H:%M")
+                time_label.update()
 
     def change_location_dialog() -> None:
         current = data.get("weather_location", DEFAULT_LOCATION)
-        location_field = ft.TextField(label="City or town", value=current.get("name", "Baku"), max_length=60, autofocus=True)
+        search_field = ft.TextField(label="Search Azerbaijan cities", autofocus=True, max_length=40)
+        city_rows = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, expand=True)
 
-        async def save_location(e: Any) -> None:
-            place = (location_field.value or "").strip()
-            if len(place) < 2:
-                location_field.error_text = "Enter a city or town name."
-                page.update()
-                return
-            try:
-                found = await asyncio.to_thread(geocode_place, place)
-            except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
-                found = None
-            if not found:
-                location_field.error_text = "Couldn't find that place. Check the spelling and try again."
-                page.update()
-                return
-            data["weather_location"] = found
+        def choose_city(city_id: str) -> None:
+            data["weather_location"] = city_location(city_id)
             store.save()
             page.pop_dialog()
-            await refresh_weather(silent=False)
+            page.run_task(refresh_weather, silent=False)
+
+        def render_city_rows(e: Any = None) -> None:
+            query = city_search_key(search_field.value or "")
+            city_rows.controls.clear()
+            for city_id, city in AZERBAIJAN_CITIES.items():
+                searchable = " ".join([city["name"], *city["aliases"]])
+                if query and query not in city_search_key(searchable):
+                    continue
+                selected = city_id == current.get("city_id")
+                city_rows.controls.append(ft.Container(
+                    content=ft.Row([
+                        ft.Icon(ft.Icons.LOCATION_ON_ROUNDED, color=GREEN if selected else "#8A9B8D", size=20),
+                        ft.Column([
+                            text(city["name"], 14, DEEP_GREEN, True),
+                            text(f"{city['latitude']:.4f}, {city['longitude']:.4f}", 10, MUTED),
+                        ], spacing=1, expand=True),
+                        ft.Icon(ft.Icons.CHECK_CIRCLE_ROUNDED if selected else ft.Icons.CHEVRON_RIGHT_ROUNDED, color=GREEN if selected else MUTED, size=19),
+                    ], spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+                    bgcolor="#E8F5E9" if selected else WHITE,
+                    border=ft.Border.all(1, "#CFE3CC" if selected else "#E5EEE4"),
+                    border_radius=15,
+                    ink=True,
+                    on_click=lambda event, selected_id=city_id: choose_city(selected_id),
+                ))
+            if not city_rows.controls:
+                city_rows.controls.append(text("No matching city. Try another spelling.", 12, MUTED))
+            if e is not None:
+                page.update()
+
+        search_field.on_change = render_city_rows
+        render_city_rows()
 
         page.show_dialog(ft.AlertDialog(
             modal=True,
-            title=text("Set your garden's weather place", 19, DEEP_GREEN, True),
-            content=location_field,
-            actions=[
-                app_button("Find place", save_location),
-                app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN),
-            ],
+            title=text("Choose an Azerbaijan city", 19, DEEP_GREEN, True),
+            content=ft.Column([
+                text("Weather and garden time use Asia/Baku.", 11, MUTED),
+                search_field,
+                city_rows,
+            ], width=360, height=430, spacing=9, scroll=ft.ScrollMode.AUTO),
+            actions=[app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN)],
             actions_alignment=ft.MainAxisAlignment.END,
         ))
 
@@ -3146,6 +3398,7 @@ def main(page: ft.Page) -> None:
     store.save()
     page.run_task(weather_refresh_loop)
     page.run_task(weather_scene_loop)
+
 
 
 if __name__ == "__main__":

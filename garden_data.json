@@ -1,12 +1,12 @@
 {
   "version": 7,
   "reference_garden_v1": true,
-  "xp": 1230,
+  "xp": 1245,
   "streak": 2,
   "last_care_date": "2026-12-25",
   "dew_drops": 1,
   "clock_offset_hours": 30,
-  "last_quest_date": "2026-12-25",
+  "last_quest_date": "2026-12-26",
   "last_chest_date": "2026-12-21",
   "unlocked_badges": [
     "first_sprout",
@@ -21,9 +21,9 @@
       "name": "Limon Ağacı",
       "species": "Lemon tree",
       "category": "tree",
-      "water": 100,
-      "sun": 65.0,
-      "sunlight_hours": 3.9,
+      "water": 89.1,
+      "sun": 70.0,
+      "sunlight_hours": 4.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 4,
       "care_log": [
@@ -63,7 +63,7 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
@@ -79,9 +79,9 @@
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 99.0,
-      "sun": 65.0,
-      "sunlight_hours": 3.9,
+      "water": 83.9,
+      "sun": 70.0,
+      "sunlight_hours": 4.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 11,
       "care_log": [
@@ -170,7 +170,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
@@ -186,9 +186,9 @@
       "species": "Boston fern",
       "name": "Paporotnik",
       "category": "potted",
-      "water": 99.8,
-      "sun": 97.5,
-      "sunlight_hours": 3.9,
+      "water": 84.7,
+      "sun": 100,
+      "sunlight_hours": 4.2,
       "sunlight_need_hours": 4.0,
       "care_actions": 9,
       "care_log": [
@@ -256,7 +256,7 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -271,13 +271,20 @@
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 87.5,
-      "sun": 65.0,
-      "sunlight_hours": 3.9,
-      "care_actions": 22,
+      "water": 84.9,
+      "sun": 70.0,
+      "sunlight_hours": 4.2,
+      "care_actions": 23,
       "category": "potted",
       "sunlight_need_hours": 6.0,
       "care_log": [
+        {
+          "time": "2026-12-25T04:19:46",
+          "action": "Water",
+          "details": "Watered 0.5 glasses · hydration 88% → 100% at 5°C",
+          "temperature": 5.1,
+          "condition": "Partly cloudy"
+        },
         {
           "time": "2026-12-24T03:48:44",
           "action": "Water",
@@ -314,25 +321,25 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
       "watering_frequency_days": 7,
-      "last_care_at": "2026-12-24T03:48:44",
+      "last_care_at": "2026-12-25T04:19:46",
       "planted_at": "2026-11-29T04:03:01",
       "care_path_stage": 3,
       "care_path_steps": 6,
-      "care_path_progress": 4
+      "care_path_progress": 5
     },
     {
       "id": "reference-palm",
       "species": "Palm tree",
       "name": "Palma",
       "category": "tree",
-      "water": 98.9,
-      "sun": 65.0,
-      "sunlight_hours": 3.9,
+      "water": 88.0,
+      "sun": 70.0,
+      "sunlight_hours": 4.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 4,
       "care_log": [
@@ -365,7 +372,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -381,9 +388,9 @@
       "name": "Little Leaf",
       "species": "Aloe vera",
       "category": "potted",
-      "water": 99.8,
-      "sun": 65.0,
-      "sunlight_hours": 3.9,
+      "water": 84.9,
+      "sun": 70.0,
+      "sunlight_hours": 4.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 5,
       "care_log": [
@@ -426,7 +433,7 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "watering_frequency_days": 7,
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
@@ -440,9 +447,9 @@
       "species": "Tomato plant",
       "category": "potted",
       "watering_frequency_days": 7,
-      "water": 100,
-      "sun": 65.0,
-      "sunlight_hours": 3.9,
+      "water": 84.9,
+      "sun": 70.0,
+      "sunlight_hours": 4.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 1,
       "care_log": [
@@ -457,7 +464,7 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-25T04:15:08",
+      "last_environment_at": "2026-12-26T06:10:38",
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 5,
@@ -465,7 +472,7 @@
       "last_care_at": "2026-12-25T04:15:08"
     }
   ],
-  "selected_plant_id": "1bf3fe16dd",
+  "selected_plant_id": "1996b99260",
   "daily_quests": {
     "garden_visit": false,
     "soil_check": false,
@@ -530,26 +537,30 @@
     }
   ],
   "weather_location": {
-    "name": "Baku, Baku City, Azerbaijan",
-    "latitude": 40.37767,
-    "longitude": 49.89201
+    "city_id": "sumqayit",
+    "name": "Sumqayıt",
+    "latitude": 40.5855,
+    "longitude": 49.6317,
+    "timezone": "Asia/Baku"
   },
   "weather": {
-    "temperature": 5.3,
-    "wind_speed": 4.3,
+    "temperature": 7.3,
+    "wind_speed": 15.6,
     "is_day": false,
-    "sunrise": "2026-12-23T08:00",
-    "sunset": "2026-12-23T17:18",
+    "sunrise": "2026-12-25T08:03",
+    "sunset": "2026-12-25T17:19",
+    "timezone": "Asia/Baku",
+    "utc_offset_seconds": 14400,
     "humidity": 90.0,
-    "weather_code": 2,
-    "condition": "Partly cloudy",
-    "cloud_cover": 56.0,
+    "weather_code": 3,
+    "condition": "Overcast",
+    "cloud_cover": 89.0,
     "precipitation": 0.0,
-    "sunshine_hours": 6.7,
+    "sunshine_hours": 7.8,
     "daylight_hours": 9.3,
     "forecast_weather_code": 3,
-    "forecast_temperature_max": 9.3,
-    "observed_at": "2026-12-23T22:00",
+    "forecast_temperature_max": 10.9,
+    "observed_at": "2026-12-25T00:00",
     "is_live": true
   }
 }
