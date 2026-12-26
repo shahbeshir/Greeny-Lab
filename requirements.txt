@@ -1,2 +1,6 @@
 ﻿flet[web]
 httpx
+google-genai
+Pillow
+pydantic
+python-dotenv

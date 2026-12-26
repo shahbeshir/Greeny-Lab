@@ -2,12 +2,12 @@
   "version": 9,
   "core_three_v1": true,
   "reference_garden_v1": true,
-  "xp": 1320,
+  "xp": 1340,
   "streak": 3,
   "last_care_date": "2026-12-27",
   "dew_drops": 0,
   "clock_offset_hours": 30,
-  "last_quest_date": "2026-12-27",
+  "last_quest_date": "2026-12-28",
   "last_chest_date": "2026-12-21",
   "unlocked_badges": [
     "first_sprout",
@@ -21,9 +21,9 @@
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 100.0,
-      "sun": 66.0,
-      "sunlight_hours": 3.3,
+      "water": 96.6,
+      "sun": 52.0,
+      "sunlight_hours": 2.6,
       "care_actions": 24,
       "category": "potted",
       "sunlight_need_hours": 5.0,
@@ -113,7 +113,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-27T22:02:34",
+      "last_environment_at": "2026-12-28T02:48:46",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
@@ -134,12 +134,26 @@
       "species": "Tomato",
       "category": "herb",
       "watering_frequency_days": 7,
-      "water": 60.9,
-      "sun": 47.1,
-      "sunlight_hours": 3.3,
+      "water": 57.1,
+      "sun": 37.1,
+      "sunlight_hours": 2.6,
       "sunlight_need_hours": 7.0,
-      "care_actions": 1,
+      "care_actions": 3,
       "care_log": [
+        {
+          "time": "2026-12-27T23:27:49",
+          "action": "Growth step",
+          "details": "Keep the soil lightly moist",
+          "temperature": 9.6,
+          "condition": "Overcast"
+        },
+        {
+          "time": "2026-12-27T23:26:20",
+          "action": "Growth step",
+          "details": "Give seedlings their own space",
+          "temperature": 9.6,
+          "condition": "Overcast"
+        },
         {
           "time": "2026-12-25T04:15:08",
           "action": "Water",
@@ -151,12 +165,12 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-27T22:02:34",
+      "last_environment_at": "2026-12-28T02:48:46",
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 4,
-      "care_path_progress": 1,
-      "last_care_at": "2026-12-25T04:15:08",
+      "care_path_progress": 3,
+      "last_care_at": "2026-12-27T23:27:49",
       "species_id": "tomato",
       "care_path_complete": false,
       "auto_reminder_state": {},
@@ -167,9 +181,9 @@
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 98.9,
-      "sun": 55.0,
-      "sunlight_hours": 3.3,
+      "water": 95.5,
+      "sun": 43.3,
+      "sunlight_hours": 2.6,
       "sunlight_need_hours": 6.0,
       "care_actions": 12,
       "care_log": [
@@ -265,7 +279,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-27T22:02:34",
+      "last_environment_at": "2026-12-28T02:48:46",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
@@ -1596,8 +1610,8 @@
       ]
     }
   },
-  "selected_plant_id": "starter-aloe",
-  "reminder_filter_id": "starter-aloe",
+  "selected_plant_id": "starter-tomato",
+  "reminder_filter_id": "starter-tomato",
   "daily_quests": {
     "garden_visit": false,
     "soil_check": false,
@@ -1658,7 +1672,9 @@
       "fact": "Tomatoes are fruits, but cooks often use them like vegetables.",
       "diagnosis": "Healthy little tomato plant",
       "mission": "Keep the soil lightly moist and give it a sunny spot each day.",
-      "difficulty": "Growing · ★★"
+      "difficulty": "Growing · ★★",
+      "health_note": "Healthy little tomato plant",
+      "care_tip": "Keep the soil lightly moist and give it a sunny spot each day."
     }
   ],
   "weather_location": {
@@ -1669,23 +1685,23 @@
     "timezone": "Asia/Baku"
   },
   "weather": {
-    "temperature": 10.2,
-    "wind_speed": 23.1,
-    "is_day": true,
+    "temperature": 8.6,
+    "wind_speed": 19.6,
+    "is_day": false,
     "sunrise": "2026-12-26T08:03",
     "sunset": "2026-12-26T17:20",
     "timezone": "Asia/Baku",
     "utc_offset_seconds": 14400,
-    "humidity": 69.0,
-    "weather_code": 1,
-    "condition": "Mostly clear",
-    "cloud_cover": 34.0,
+    "humidity": 74.0,
+    "weather_code": 3,
+    "condition": "Overcast",
+    "cloud_cover": 100.0,
     "precipitation": 0.0,
-    "sunshine_hours": 5.0,
+    "sunshine_hours": 5.1,
     "daylight_hours": 9.3,
     "forecast_weather_code": 3,
     "forecast_temperature_max": 10.7,
-    "observed_at": "2026-12-26T16:00",
+    "observed_at": "2026-12-26T20:45",
     "is_live": true
   }
 }

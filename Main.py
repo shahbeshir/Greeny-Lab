@@ -7,6 +7,7 @@ import base64
 import json
 import math
 import os
+import random
 import re
 import urllib.error
 import urllib.parse
@@ -17,7 +18,21 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().with_name(".env.api"), override=False)
+except ImportError:
+    pass
+
 import flet as ft
+
+from ai_scanner import (
+    InvalidImageError,
+    MissingAPIKeyError,
+    PlantScanError,
+    ScannerUnavailableError,
+    scan_image,
+)
 
 
 APP_NAME = "Greeny Lab"
@@ -413,9 +428,9 @@ def species_identifier(species: str) -> str:
     words = set(normalized.split("_"))
     if words.intersection({"aloe", "aloye"}):
         return "aloe_vera"
-    if words.intersection({"tomato", "tomatoes", "pomidor"}):
+    if words.intersection({"tomato", "tomatoes", "pomidor", "solanum", "lycopersicum"}):
         return "tomato"
-    if words.intersection({"rose", "roses", "qizilgul"}) or "qizil_gul" in normalized:
+    if words.intersection({"rose", "roses", "rosa", "qizilgul"}) or "qizil_gul" in normalized:
         return "rose"
     return normalized or "green_plant"
 
@@ -1083,6 +1098,9 @@ class GardenStore:
                         "diagnosis": str(item.get("diagnosis") or "Plant clues collected.")[:280],
                         "mission": str(item.get("mission") or "Keep observing its leaves.")[:280],
                         "difficulty": str(item.get("difficulty") or "Growing · ★★")[:48],
+                        "health_note": str(item.get("health_note") or item.get("diagnosis") or "Plant clues collected.")[:280],
+                        "care_tip": str(item.get("care_tip") or item.get("mission") or "Keep observing its leaves.")[:280],
+                        **({"confidence": max(0, min(100, item["confidence"]))} if isinstance(item.get("confidence"), int) and not isinstance(item.get("confidence"), bool) else {}),
                     })
             if not normalized_history:
                 legacy_results = loaded.get("plant_cards", []) if isinstance(loaded.get("plant_cards"), list) else []
@@ -1295,16 +1313,18 @@ def main(page: ft.Page) -> None:
     current_tab = 0
     active_plant_id: str | None = None
     reminder_filter_id = str(data.get("reminder_filter_id") or data.get("selected_plant_id", "all"))
-    selected_sample = "aloe_vera"
+    selected_sample: str | None = None
     selected_image: bytes | None = None
     selected_image_name = ""
-    scan_result: dict[str, str] | None = data.get("last_scan")
+    scan_result: dict[str, Any] | None = data.get("last_scan")
     garden_preview_mode = "auto"
     scan_busy = False
+    scan_error: str | None = None
+    scan_error_kind = ""
     weather_busy = False
     weather_refresh_pending = False
     weather_refresh_pending_silent = True
-    scan_source = "Offline plant clues"
+    scan_source = str((scan_result or {}).get("source") or ("Offline plant guide" if scan_result else "Offline plant clues"))
     plant_reactions: dict[str, str] = {}
     plant_motion_nodes: dict[str, ft.Container] = {}
     reaction_bubbles: dict[str, ft.Container] = {}
@@ -2210,12 +2230,29 @@ def main(page: ft.Page) -> None:
                                content=ft.Icon(ft.Icons.CLOUD_ROUNDED, size=31, color="#F4FCF7"),
                                animate_offset=ft.Animation(2100, ft.AnimationCurve.EASE_IN_OUT),
                                animate_opacity=ft.Animation(800, ft.AnimationCurve.EASE_IN_OUT))
-        rain_drops = [
-            ft.Container(left=18 + index * max(18, (scene_width - 42) / 10), top=82 + (index * 47) % max(70, yard_height - 100),
-                         opacity=0, animate_opacity=ft.Animation(250, ft.AnimationCurve.EASE_IN_OUT),
-                         content=ft.Icon(ft.Icons.WATER_DROP_ROUNDED, size=12 + index % 3 * 2, color="#67B8E0"))
-            for index in range(10)
-        ]
+        rain_rng = random.Random()
+        rain_top = 70.0
+        rain_bottom = max(rain_top + 120, yard_height - 36.0)
+        rain_particles: list[dict[str, Any]] = []
+        for _ in range(max(16, min(26, int(scene_width / 17)))):
+            depth = rain_rng.uniform(0.0, 1.0)
+            streak_height = 12 + depth * 11
+            x = rain_rng.uniform(0, max(1, scene_width))
+            y = rain_rng.uniform(rain_top, rain_bottom)
+            drop = ft.Container(
+                left=x, top=y, width=1.4 + depth * 1.25, height=streak_height,
+                bgcolor="#BDEAFF" if depth > 0.48 else "#91CBEA",
+                border_radius=4, opacity=0,
+                rotate=-0.20,
+                animate_position=ft.Animation(145, ft.AnimationCurve.EASE_OUT),
+                animate_rotation=ft.Animation(160, ft.AnimationCurve.EASE_OUT),
+                animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_IN_OUT),
+            )
+            rain_particles.append({
+                "node": drop, "x": x, "y": y, "depth": depth,
+                "speed": 185 + depth * 150, "height": streak_height,
+            })
+        rain_drops = [particle["node"] for particle in rain_particles]
         snowflakes = [
             ft.Container(left=14 + index * max(18, (scene_width - 34) / 9), top=75 + (index * 61) % max(70, yard_height - 95),
                          opacity=0, animate_opacity=ft.Animation(350, ft.AnimationCurve.EASE_IN_OUT),
@@ -2230,7 +2267,7 @@ def main(page: ft.Page) -> None:
             for index in range(5)
         ]
         lightning_flash = ft.Container(left=0, top=0, right=0, bottom=0, bgcolor="#F1F6FF", opacity=0,
-                                       animate_opacity=ft.Animation(100, ft.AnimationCurve.EASE_OUT))
+                                       animate_opacity=ft.Animation(130, ft.AnimationCurve.EASE_OUT))
         scene_label = ft.Column([
             text("TODAY IN YOUR GARDEN", 10, scene_text_color, True),
             text(f"{weather_icon}  {forecast_label} - {current_temp:.0f}\u00b0C", 10, scene_text_color, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
@@ -2240,7 +2277,8 @@ def main(page: ft.Page) -> None:
             "sky": sky_node, "grass": grass_node, "ground": ground_node, "hills": hill_nodes,
             "sun": sun_glow, "sun_disc": sun_disc, "cool": cool_tint, "night": night_overlay,
             "moon": moon, "stars": night_stars, "fireflies": fireflies,
-            "clouds": [cloud_a, cloud_b], "rain": rain_drops, "snow": snowflakes,
+            "clouds": [cloud_a, cloud_b], "rain_particles": rain_particles,
+            "rain_top": rain_top, "rain_bottom": rain_bottom, "snow": snowflakes,
             "ripples": rain_ripples, "lightning": lightning_flash, "scene_label": scene_label,
         })
         yard_extras: list[ft.Control] = []
@@ -3084,6 +3122,7 @@ def main(page: ft.Page) -> None:
         def go_scan(e: Any) -> None:
             page.pop_dialog()
             data["selected_plant_id"] = plant_id
+            data["pending_scan_plant_id"] = plant_id
             store.save()
             navigate_to(2)
 
@@ -3285,15 +3324,16 @@ def main(page: ft.Page) -> None:
                         text(entry.get("species", "Mystery plant"), 15, GREEN, True),
                         text(scanned_time, 11, MUTED),
                         text(entry.get("difficulty", "Growing · ★★"), 11, ORANGE, True),
+                        text(f"Visual match · {entry['confidence']}%", 11, GREEN, True) if isinstance(entry.get("confidence"), int) and not isinstance(entry.get("confidence"), bool) else text("Offline care guide", 11, MUTED),
                     ], spacing=5, expand=True),
                 ], spacing=12),
                 panel(ft.Column([
                     text("Plant clue", 13, DEEP_GREEN, True),
                     text(entry.get("fact", "A new plant discovered in the garden."), 12, INK),
                     text("Health notes", 13, DEEP_GREEN, True),
-                    text(entry.get("diagnosis", "Plant clues collected."), 12, INK),
+                    text(entry.get("health_note") or entry.get("diagnosis", "Plant clues collected."), 12, INK),
                     text("Little mission", 13, DEEP_GREEN, True),
-                    text(entry.get("mission", "Keep observing its leaves."), 12, INK),
+                    text(entry.get("care_tip") or entry.get("mission", "Keep observing its leaves."), 12, INK),
                 ], spacing=6), bgcolor="#F9FBF9", padding=12),
             ], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO, height=390),
             actions=[app_button("Close", lambda e: page.pop_dialog())],
@@ -3320,14 +3360,6 @@ def main(page: ft.Page) -> None:
         card.ink = True
         return card
 
-    def run_sample_scan(sample: str) -> None:
-        nonlocal selected_sample, selected_image, selected_image_name, scan_result
-        selected_sample = sample if sample in SAMPLES else "aloe_vera"
-        selected_image = None
-        selected_image_name = ""
-        scan_result = None
-        page.run_task(scan_plant)
-
     def scanner_screen() -> ft.Control:
         target_plant = get_plant()
         controls: list[ft.Control] = [screen_heading("Look closely, little detective", "AI Scan 🔍", f"Scan target: {target_plant.get('name', 'your plant')} · discoveries stay in your history.")]
@@ -3346,20 +3378,34 @@ def main(page: ft.Page) -> None:
             on_click=lambda e: scan_options_dialog(),
             tooltip="Choose a photo scan or add a plant manually",
         ))
-        controls.append(ft.Row([
-            app_button("🌵 Try Aloe Vera", lambda e: run_sample_scan("aloe_vera"), bgcolor="#EAF3E4", color=DEEP_GREEN, expand=True),
-            app_button("🍅 Try Tomato", lambda e: run_sample_scan("tomato"), bgcolor="#FFF0E9", color="#9A4D36", expand=True),
-        ], spacing=8))
-        controls.append(app_button("🌹 Try Rose", lambda e: run_sample_scan("rose"), bgcolor="#FFF0F6", color="#9B4463", expand=True))
         if scan_busy:
             controls.append(panel(ft.Row([ft.ProgressRing(width=25, height=25, stroke_width=3, color=GREEN), text("Looking for leaf clues…", 13, GREEN, True)], spacing=9)))
+        elif scan_error:
+            retry_label = "Choose a plant for the offline guide" if scan_error_kind in {"missing_key", "setup"} else (
+                "Choose another photo" if scan_error_kind in {"unclear", "image"} else "Retry scan"
+            )
+            retry_action = choose_offline_scan_species if scan_error_kind in {"missing_key", "setup"} else (
+                (lambda e: page.run_task(pick_scan_photo)) if scan_error_kind in {"unclear", "image"} else
+                (lambda e: page.run_task(scan_plant))
+            )
+            controls.append(panel(ft.Column([
+                text("Let's try that another way", 15, DEEP_GREEN, True),
+                text(scan_error, 12, MUTED),
+                app_button(retry_label, retry_action, bgcolor="#E8F5E9", color=DEEP_GREEN, expand=True),
+            ], spacing=8), bgcolor="#FFF9E9", padding=13))
         elif scan_result:
+            confidence = scan_result.get("confidence")
+            confidence_text = f"Visual match · {int(confidence)}%" if isinstance(confidence, (int, float)) and not isinstance(confidence, bool) else "Plant guide match"
+            health_note = scan_result.get("health_note") or scan_result.get("diagnosis", "Plant clues collected.")
+            care_tip = scan_result.get("care_tip") or scan_result.get("mission", "Keep observing the plant gently.")
             controls.append(panel(ft.Column([
                 ft.Row([text("🌟 Latest plant clue", 17, DEEP_GREEN, True), text(scan_source, 10, GREEN, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 text(scan_result.get("species", "Mystery plant"), 19, GREEN, True),
+                text(confidence_text, 11, ORANGE, True),
                 text(f"Care level · {scan_result.get('difficulty', 'Growing · ★★')}", 11, ORANGE, True),
                 text(f"✨ {scan_result.get('fact', '')}", 12, INK),
-                text(f"💚 {scan_result.get('diagnosis', '')}", 12, DEEP_GREEN, True),
+                text(f"💚 {health_note}", 12, DEEP_GREEN, True),
+                text(f"🎯 Quick tip: {care_tip}", 12, MUTED, max_lines=3),
                 app_button("Add to My Garden · +50 XP", lambda e: add_scanned_plant(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, expand=True),
             ], spacing=7), bgcolor=WHITE, padding=14))
 
@@ -3376,18 +3422,21 @@ def main(page: ft.Page) -> None:
                              content=text("📚", 23)),
                 ft.Column([
                     text("Your discoveries will live here", 13, DEEP_GREEN, True),
-                    text("Scan a photo or try a sample to begin your story.", 11, MUTED),
+                    text("Scan a photo or add a plant manually to begin your story.", 11, MUTED),
                 ], spacing=3, expand=True),
             ], spacing=10), bgcolor="#F9FBF9", padding=11))
         return ft.Column(controls, spacing=11, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
     def scan_options_dialog() -> None:
         def choose_photo(e: Any) -> None:
-            nonlocal selected_image, selected_image_name, scan_result
+            nonlocal selected_sample, selected_image, selected_image_name, scan_result, scan_error, scan_error_kind
             page.pop_dialog()
+            selected_sample = None
             selected_image = None
             selected_image_name = ""
             scan_result = None
+            scan_error = None
+            scan_error_kind = ""
             page.run_task(pick_scan_photo)
 
         def add_manually(e: Any) -> None:
@@ -3399,7 +3448,7 @@ def main(page: ft.Page) -> None:
             title=text("How would you like to add a plant?", 19, DEEP_GREEN, True),
             content=ft.Column([
                 app_button("Add Photo / Scan", choose_photo, icon=ft.Icons.ADD_PHOTO_ALTERNATE, bgcolor=GREEN, color=WHITE, expand=True),
-                text("Choose a leaf photo, then run the offline or AI scan.", 11, MUTED),
+                text("Choose a clear leaf photo for Gemini recognition. If recognition is unavailable, you can still open a plant care guide.", 11, MUTED),
                 app_button("Add Manually", add_manually, icon=ft.Icons.EDIT_OUTLINED, bgcolor="#E8F5E9", color=DEEP_GREEN, expand=True),
                 text("Enter the plant name, type, and watering interval.", 11, MUTED),
             ], tight=True, spacing=9),
@@ -3520,6 +3569,8 @@ def main(page: ft.Page) -> None:
         nonlocal active_plant_id, reminder_filter_id
         if not any(plant.get("id") == plant_id for plant in data["plants"]):
             return
+        if data.get("pending_scan_plant_id") and str(data.get("pending_scan_plant_id")) != plant_id:
+            data.pop("pending_scan_plant_id", None)
         data["selected_plant_id"] = plant_id
         reminder_filter_id = plant_id
         data["reminder_filter_id"] = plant_id
@@ -3580,7 +3631,12 @@ def main(page: ft.Page) -> None:
                 "diagnosis": str((scan_result or {}).get("diagnosis") or "Plant clues collected."),
                 "mission": str((scan_result or {}).get("mission") or "Keep observing its leaves."),
                 "difficulty": str((scan_result or {}).get("difficulty") or "Growing · ★★"),
+                "health_note": str((scan_result or {}).get("health_note") or (scan_result or {}).get("diagnosis") or "Plant clues collected."),
+                "care_tip": str((scan_result or {}).get("care_tip") or (scan_result or {}).get("mission") or "Keep observing its leaves."),
             }
+            confidence = (scan_result or {}).get("confidence")
+            if isinstance(confidence, int) and not isinstance(confidence, bool):
+                history_entry["confidence"] = max(0, min(100, confidence))
             data.setdefault("scan_history", []).insert(0, history_entry)
             del data["scan_history"][100:]
             known = {item.casefold() for item in data.get("discovered_plants", [])}
@@ -3805,7 +3861,6 @@ def main(page: ft.Page) -> None:
             rainy = condition in {"rain", "thunderstorm"}
             snowing = condition == "snow"
             cloudy = condition in {"cloudy", "rain", "thunderstorm", "snow"}
-            stormy = condition == "thunderstorm"
             night = phase == "night"
             wind_strength = clamp(wind_speed / 70, 0, 1)
             palette_key = (phase, condition)
@@ -3887,13 +3942,6 @@ def main(page: ft.Page) -> None:
                 cloud.content.color = "#A9B8C3" if rainy else "#CBD3D7" if snowing or cloudy else "#F4FCF7"
                 cloud.update()
             yard_height = float(weather_scene_nodes.get("scene_height", 420))
-            for index, drop in enumerate(weather_scene_nodes.get("rain", [])):
-                drop.top = float(drop.top or 80) + 10 + index % 3 * 2
-                if drop.top > yard_height - 55:
-                    drop.top = 74 + index * 9
-                drop.opacity = 0.72 if rainy else 0
-                drop.rotate = -0.22 - wind_strength * 0.18
-                drop.update()
             for index, flake in enumerate(weather_scene_nodes.get("snow", [])):
                 flake.top = float(flake.top or 75) + 3 + index % 3
                 if flake.top > yard_height - 55:
@@ -3901,18 +3949,89 @@ def main(page: ft.Page) -> None:
                 flake.left = float(flake.left or 0) + math.sin(tick * 0.18 + index) * 1.1
                 flake.opacity = 0.88 if snowing else 0
                 flake.update()
-            for index, ripple in enumerate(weather_scene_nodes.get("ripples", [])):
-                ripple.opacity = (0.48 if (tick + index) % 3 == 0 else 0.2) if rainy else 0
-                ripple.scale = 1.12 if tick % 2 else 0.88
-                ripple.update()
-            lightning = weather_scene_nodes.get("lightning")
-            if lightning:
-                lightning.opacity = 0.18 if stormy and tick % 38 == 0 else 0
-                lightning.update()
             time_label = weather_scene_nodes.get("time_label")
             if time_label:
                 time_label.value = location_now().strftime("%H:%M")
                 time_label.update()
+
+    async def precipitation_animation_loop() -> None:
+        """Advance rain by elapsed time; client-side position transitions smooth each update."""
+        loop = asyncio.get_running_loop()
+        last_frame = loop.time()
+        next_flash_at = last_frame + random.uniform(9.0, 18.0)
+        flash_started_at: float | None = None
+        last_lightning_opacity = 0.0
+        while True:
+            await asyncio.sleep(0.12)
+            now = loop.time()
+            delta_seconds = max(0.0, now - last_frame)
+            last_frame = now
+            if current_tab != 0 or not weather_scene_nodes:
+                continue
+
+            _, condition = garden_scene_state()
+            raining = condition in {"rain", "thunderstorm"}
+            storming = condition == "thunderstorm"
+            weather = get_weather()
+            try:
+                wind_speed = max(0.0, float(weather.get("wind_speed") or 0.0))
+            except (TypeError, ValueError):
+                wind_speed = 0.0
+            width = max(1.0, float(weather_scene_nodes.get("scene_width", 430)))
+            rain_top = float(weather_scene_nodes.get("rain_top", 70))
+            rain_bottom = float(weather_scene_nodes.get("rain_bottom", 390))
+            fall_span = max(100.0, rain_bottom - rain_top + 28.0)
+            wind_angle = -min(0.52, 0.16 + wind_speed / 115.0)
+            sideways_speed = wind_speed * 0.72
+            changed_controls: list[ft.Control] = []
+
+            for particle in weather_scene_nodes.get("rain_particles", []):
+                node = particle["node"]
+                if not raining:
+                    if node.opacity != 0:
+                        node.opacity = 0
+                        changed_controls.append(node)
+                    continue
+                particle["y"] = rain_top + ((float(particle["y"]) - rain_top + float(particle["speed"]) * delta_seconds) % fall_span)
+                particle["x"] = (float(particle["x"]) + sideways_speed * delta_seconds) % width
+                node.left = float(particle["x"])
+                node.top = float(particle["y"])
+                node.rotate = wind_angle
+                node.opacity = 0.48 + float(particle["depth"]) * 0.38
+                changed_controls.append(node)
+
+            for index, ripple in enumerate(weather_scene_nodes.get("ripples", [])):
+                pulse = (math.sin(now * 2.6 + index * 1.37) + 1) / 2
+                ripple.opacity = (0.14 + pulse * 0.20) if raining else 0
+                ripple.scale = 0.82 + pulse * 0.30
+                changed_controls.append(ripple)
+
+            target_flash_opacity = 0.0
+            if storming:
+                if flash_started_at is None and now >= next_flash_at:
+                    flash_started_at = now
+                    next_flash_at = now + random.uniform(11.0, 22.0)
+                if flash_started_at is not None:
+                    flash_age = now - flash_started_at
+                    if flash_age < 0.12:
+                        target_flash_opacity = 0.11
+                    elif flash_age < 0.22:
+                        target_flash_opacity = 0.018
+                    elif flash_age < 0.31:
+                        target_flash_opacity = 0.065
+                    elif flash_age > 0.48:
+                        flash_started_at = None
+            else:
+                flash_started_at = None
+                next_flash_at = now + random.uniform(11.0, 22.0)
+
+            lightning = weather_scene_nodes.get("lightning")
+            if lightning and abs(target_flash_opacity - last_lightning_opacity) >= 0.015:
+                lightning.opacity = target_flash_opacity
+                changed_controls.append(lightning)
+                last_lightning_opacity = target_flash_opacity
+            if changed_controls:
+                page.update(*changed_controls)
 
     def change_location_dialog() -> None:
         current = data.get("weather_location", DEFAULT_LOCATION)
@@ -4076,6 +4195,11 @@ def main(page: ft.Page) -> None:
         category = str(scan_result.get("category") or category_for_species(species))
         if category not in CATEGORY_LABELS:
             category = category_for_species(species)
+        existing = next((plant for plant in data["plants"] if str(plant.get("species_id") or species_identifier(str(plant.get("species", "")))) == species_id), None)
+        if existing:
+            open_plant(str(existing["id"]))
+            show_snack(f"{existing.get('name', species)} is already in your garden. Its scan is saved! 🌱")
+            return
         core_definition = next((item for item in REFERENCE_PLANTS if item["species_id"] == species_id), None)
         plant_id = uuid.uuid4().hex[:10]
         plant = {
@@ -4109,17 +4233,8 @@ def main(page: ft.Page) -> None:
         navigate_to(0)
         show_snack(f"{species} joined your yard! +50 XP 🌱")
 
-    def choose_sample(sample: str) -> None:
-        nonlocal selected_sample, selected_image, selected_image_name, scan_result
-        selected_sample = sample if sample in SAMPLES else "aloe_vera"
-        selected_image = None
-        selected_image_name = ""
-        scan_result = None
-        refresh()
-        show_snack(f"{SAMPLES[selected_sample]['species']} sample ready to scan.")
-
     def on_file_result(e: ft.FilePickerResultEvent) -> None:
-        nonlocal selected_image, selected_image_name, scan_result, journal_pending_photo
+        nonlocal selected_image, selected_image_name, scan_result, scan_error, scan_error_kind, journal_pending_photo
         if not e.files:
             return
         picked = e.files[0]
@@ -4133,31 +4248,38 @@ def main(page: ft.Page) -> None:
         selected_image = picked.bytes
         selected_image_name = picked.name
         scan_result = None
+        scan_error = None
+        scan_error_kind = ""
         refresh()
-        show_snack("Leaf photo ready! Tap Scan Plant to look for clues. 📷")
+        show_snack("Leaf photo ready! Starting the plant scan. 📷")
 
     file_picker = ft.FilePicker(on_result=on_file_result)
     page.services.append(file_picker)
 
     async def pick_scan_photo() -> None:
-        nonlocal selected_image, selected_image_name, scan_result
+        nonlocal selected_image, selected_image_name, scan_result, scan_error, scan_error_kind
         try:
             files = await file_picker.pick_files(allow_multiple=False, with_data=True, file_type=ft.FilePickerFileType.IMAGE)
-        except (OSError, RuntimeError, ValueError):
-            show_snack("Couldn't open that photo picker. Try again or use a sample scan.", color=RED)
+        except Exception:
+            show_snack("Couldn't open the photo picker. Please try again or add the plant manually.", color=RED)
             return
         if not files:
+            return
+        if not files[0].bytes:
+            show_snack("That photo could not be read. Please choose a JPG or PNG image.", color=RED)
             return
         selected_image = files[0].bytes
         selected_image_name = files[0].name
         scan_result = None
+        scan_error = None
+        scan_error_kind = ""
         await scan_plant()
 
-    def offline_diagnosis(sample: str, filename: str = "") -> dict[str, str]:
-        key = sample if sample in SAMPLES else "aloe_vera"
-        filename_key = species_identifier(Path(filename).stem)
-        if filename_key in SAMPLES:
-            key = filename_key
+    def offline_diagnosis(sample: str | None, filename: str = "") -> dict[str, str] | None:
+        filename_key = species_identifier(Path(filename).stem) if filename else ""
+        key = sample if sample in SAMPLES else filename_key if filename_key in SAMPLES else None
+        if key is None:
+            return None
         result = dict(SAMPLES[key])
         profile = BOTANICAL_DATABASE.get(key, {})
         facts = profile.get("fun_facts", [])
@@ -4171,63 +4293,152 @@ def main(page: ft.Page) -> None:
                 break
         return result
 
-    def gemini_diagnosis(image: bytes, filename: str) -> dict[str, str] | None:
-        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_key or not image:
-            return None
-        model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-        extension = Path(filename).suffix.lower()
-        mime = {".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}.get(extension, "image/jpeg")
-        prompt = (
-            "You are a friendly plant helper for children under 15. Look at this plant photo. "
-            "Return one compact JSON object with exactly these string keys: species, fact, diagnosis, mission. "
-            "Keep the diagnosis cautious (a photo cannot prove plant health). Make the mission one safe, simple step. "
-            "Never recommend tasting plants, chemicals, sharp tools, or asking a child to handle dangerous objects. "
-            "If unsure, say mystery plant and suggest asking an adult."
-        )
-        payload = {
-            "contents": [{"parts": [
-                {"text": prompt},
-                {"inline_data": {"mime_type": mime, "data": base64.b64encode(image).decode("ascii")}},
-            ]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+    def gemini_diagnosis(image: bytes) -> dict[str, Any]:
+        """Map Gemini's structured name and health result to an existing plant record."""
+        recognition = scan_image(image)
+        confidence_ratio = float(recognition.get("confidence", 0.0))
+        confidence = max(0, min(100, int(round(confidence_ratio * 100))))
+        species_id = species_identifier(str(recognition.get("name", ""))) if recognition.get("is_valid") else "unknown"
+        if species_id not in BOTANICAL_DATABASE or confidence_ratio < 0.65:
+            return {
+                "plant_id": "unknown",
+                "is_valid": False,
+                "confidence": confidence,
+                "health_status": str(recognition.get("health_status", "")),
+                "tip": str(recognition.get("tip", "")),
+            }
+        plant_ids = {"aloe_vera": "aloe", "tomato": "tomato", "rose": "rose"}
+        profile = BOTANICAL_DATABASE[species_id]
+        sample = SAMPLES[species_id]
+        facts = profile.get("fun_facts", [])
+        fact = facts[clock_now().date().toordinal() % len(facts)] if facts else sample["fact"]
+        health_note = str(recognition.get("health_status", "Plant clues collected."))
+        care_tip = str(recognition.get("tip", "Keep observing the plant gently."))
+        return {
+            "plant_id": plant_ids[species_id],
+            "is_valid": True,
+            "confidence": confidence,
+            "species": str(sample["species"]),
+            "species_id": species_id,
+            "category": str(profile["category"]),
+            "fact": str(fact)[:280],
+            "diagnosis": health_note,
+            "health_note": health_note,
+            "mission": care_tip,
+            "care_tip": care_tip,
+            "difficulty": str(sample["difficulty"]),
         }
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-        try:
-            with urllib.request.urlopen(request, timeout=12) as response:
-                result = json.loads(response.read().decode("utf-8"))
-            raw = result["candidates"][0]["content"]["parts"][0]["text"]
-            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
-            parsed = json.loads(raw)
-            keys = ("species", "fact", "diagnosis", "mission")
-            if not isinstance(parsed, dict) or any(not isinstance(parsed.get(key), str) for key in keys):
-                return None
-            return {key: parsed[key][:280] for key in keys}
-        except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
-            return None
 
-    async def scan_plant(e: Any = None) -> None:
-        nonlocal scan_busy, scan_result, scan_source
+    def choose_offline_scan_species(e: Any = None, reason: str | None = None) -> None:
+        def choose_species(species_id: str) -> None:
+            nonlocal selected_sample, scan_error, scan_error_kind
+            selected_sample = species_id
+            scan_error = None
+            scan_error_kind = ""
+            page.pop_dialog()
+            page.run_task(scan_plant, None, True)
+
+        options = [
+            ("aloe_vera", "🌵 Aloe Vera · Aloye"),
+            ("tomato", "🍅 Tomato · Pomidor"),
+            ("rose", "🌹 Rose · Qızılgül"),
+        ]
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text("Choose a plant care guide", 18, DEEP_GREEN, True),
+            content=ft.Column([
+                text(reason or "Photo recognition is unavailable right now. Choose a plant and Greeny Lab will open its care guide.", 12, MUTED),
+                *(app_button(label, lambda e, key=key: choose_species(key), bgcolor="#EAF3E4", color=DEEP_GREEN, expand=True) for key, label in options),
+            ], tight=True, spacing=8, width=330),
+            actions=[app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN)],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    async def scan_plant(e: Any = None, force_offline: bool = False) -> None:
+        nonlocal scan_busy, scan_result, scan_source, scan_error, scan_error_kind
         if scan_busy:
             return
-        target_plant_id = str(data.get("selected_plant_id") or get_plant().get("id", ""))
         scan_busy = True
+        scan_error = None
+        scan_error_kind = ""
         refresh()
-        await asyncio.sleep(0.45)
         result = None
-        if selected_image and os.environ.get("GEMINI_API_KEY"):
-            result = await asyncio.to_thread(gemini_diagnosis, selected_image, selected_image_name)
-        if result:
+        if selected_image and not force_offline:
+            try:
+                result = await asyncio.to_thread(gemini_diagnosis, selected_image)
+            except MissingAPIKeyError as exc:
+                scan_busy = False
+                scan_error = str(exc)
+                scan_error_kind = "missing_key"
+                refresh()
+                return
+            except InvalidImageError as exc:
+                scan_busy = False
+                scan_error = str(exc)
+                scan_error_kind = "image"
+                refresh()
+                return
+            except ScannerUnavailableError as exc:
+                scan_busy = False
+                scan_error = str(exc)
+                scan_error_kind = "setup"
+                refresh()
+                return
+            except PlantScanError as exc:
+                scan_busy = False
+                scan_error = str(exc)
+                scan_error_kind = "api"
+                refresh()
+                return
+            except Exception:
+                scan_busy = False
+                scan_error = "We couldn't finish the photo scan. Please try again."
+                scan_error_kind = "api"
+                refresh()
+                return
+            confidence = result.get("confidence", 0) if isinstance(result, dict) else 0
+            if not isinstance(result, dict) or result.get("is_valid") is False or result.get("plant_id") == "unknown" or not isinstance(confidence, int) or confidence < 65:
+                scan_busy = False
+                scan_error = "I couldn't confidently spot Aloe Vera, Tomato, or Rose. Please choose a clearer, closer photo of one of those plants."
+                scan_error_kind = "unclear"
+                refresh()
+                return
             scan_source = "Gemini Vision"
         else:
             result = offline_diagnosis(selected_sample, selected_image_name)
-            scan_source = "Offline plant clues"
+            scan_source = "Offline plant guide"
+        if result is None:
+            scan_busy = False
+            scan_error = "Choose Aloe Vera, Tomato, or Rose to open its offline care guide."
+            scan_error_kind = "missing_key"
+            refresh()
+            return
         result.setdefault("difficulty", "Growing · ★★")
         result.setdefault("fact", "Every plant has its own clues in the leaves.")
+        result.setdefault("source", scan_source)
         scan_result = result
         data["last_scan"] = result
         scan_busy = False
+        recognized_id = str(result.get("species_id") or species_identifier(result.get("species", "")))
+        current_id = str(data.get("selected_plant_id") or "")
+        checkpoint_id = str(data.get("pending_scan_plant_id") or "")
+        matching_plants = [plant for plant in data.get("plants", []) if str(plant.get("species_id") or species_identifier(str(plant.get("species", "")))) == recognized_id]
+        matched_plant = next((plant for plant in matching_plants if str(plant.get("id")) == current_id), None) or (matching_plants[0] if matching_plants else None)
+        if checkpoint_id:
+            expected_plant = next((plant for plant in data.get("plants", []) if str(plant.get("id")) == checkpoint_id), None)
+            if expected_plant and str(expected_plant.get("species_id") or species_identifier(str(expected_plant.get("species", "")))) != recognized_id:
+                store.save()
+                refresh()
+                show_snack(f"This looks like {result.get('species')}, but the open checkpoint is for {expected_plant.get('name')}. Its path is unchanged.", color="#496A80")
+                return
+            matched_plant = expected_plant or matched_plant
+        if matched_plant is None:
+            store.save()
+            refresh()
+            show_snack(f"{result.get('species')} identified. Add it to your garden to start its care path.", color="#496A80")
+            return
+        target_plant_id = str(matched_plant["id"])
+        data.pop("pending_scan_plant_id", None)
         path_result = care_action("scan", target_plant_id)
         refresh()
         if path_result in {"checkpoint_cleared", "mastery_unlocked"}:
@@ -4321,6 +4532,7 @@ def main(page: ft.Page) -> None:
     store.save()
     page.run_task(weather_refresh_loop)
     page.run_task(weather_scene_loop)
+    page.run_task(precipitation_animation_loop)
 
 
 
