@@ -2,9 +2,9 @@
   "version": 9,
   "core_three_v1": true,
   "reference_garden_v1": true,
-  "xp": 1340,
-  "streak": 3,
-  "last_care_date": "2026-12-27",
+  "xp": 1410,
+  "streak": 4,
+  "last_care_date": "2026-12-28",
   "dew_drops": 0,
   "clock_offset_hours": 30,
   "last_quest_date": "2026-12-28",
@@ -21,7 +21,7 @@
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 96.6,
+      "water": 95.9,
       "sun": 52.0,
       "sunlight_hours": 2.6,
       "care_actions": 24,
@@ -113,7 +113,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-28T02:48:46",
+      "last_environment_at": "2026-12-28T03:53:12",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
@@ -134,12 +134,26 @@
       "species": "Tomato",
       "category": "herb",
       "watering_frequency_days": 7,
-      "water": 57.1,
+      "water": 94.3,
       "sun": 37.1,
       "sunlight_hours": 2.6,
       "sunlight_need_hours": 7.0,
-      "care_actions": 3,
+      "care_actions": 5,
       "care_log": [
+        {
+          "time": "2026-12-28T03:53:07",
+          "action": "Water",
+          "details": "Watered 1.7 glasses · hydration 56% → 94% at 8°C",
+          "temperature": 8.4,
+          "condition": "Overcast"
+        },
+        {
+          "time": "2026-12-28T03:51:40",
+          "action": "Scan",
+          "details": "Scanned Tomato · Bitkinin yarpaqları və meyvələri təravətli görünür, lakin gizli xəstəliklər ola bilər.",
+          "temperature": 8.4,
+          "condition": "Overcast"
+        },
         {
           "time": "2026-12-27T23:27:49",
           "action": "Growth step",
@@ -165,12 +179,12 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-28T02:48:46",
+      "last_environment_at": "2026-12-28T03:53:12",
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 4,
-      "care_path_progress": 3,
-      "last_care_at": "2026-12-27T23:27:49",
+      "care_path_progress": 4,
+      "last_care_at": "2026-12-28T03:53:07",
       "species_id": "tomato",
       "care_path_complete": false,
       "auto_reminder_state": {},
@@ -181,7 +195,7 @@
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 95.5,
+      "water": 94.8,
       "sun": 43.3,
       "sunlight_hours": 2.6,
       "sunlight_need_hours": 6.0,
@@ -279,7 +293,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-28T02:48:46",
+      "last_environment_at": "2026-12-28T03:53:12",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
@@ -1618,9 +1632,15 @@
     "leaf_dust": false
   },
   "discovered_plants": [
-    "Tomato plant"
+    "Tomato plant",
+    "Tomato"
   ],
   "plant_cards": [
+    {
+      "species": "Tomato",
+      "difficulty": "Growing · ★★",
+      "fact": "A tomato stem can grow extra roots where a buried section touches moist soil."
+    },
     {
       "species": "Tomato plant",
       "difficulty": "Growing · ★★",
@@ -1656,13 +1676,35 @@
     }
   ],
   "last_scan": {
-    "species": "Tomato plant",
-    "fact": "Tomatoes are fruits, but cooks often use them like vegetables.",
-    "diagnosis": "Healthy little tomato plant",
-    "mission": "Keep the soil lightly moist and give it a sunny spot each day.",
-    "difficulty": "Growing · ★★"
+    "plant_id": "tomato",
+    "is_valid": true,
+    "confidence": 99,
+    "species": "Tomato",
+    "species_id": "tomato",
+    "category": "herb",
+    "fact": "A tomato stem can grow extra roots where a buried section touches moist soil.",
+    "diagnosis": "Bitkinin yarpaqları və meyvələri təravətli görünür, lakin gizli xəstəliklər ola bilər.",
+    "health_note": "Bitkinin yarpaqları və meyvələri təravətli görünür, lakin gizli xəstəliklər ola bilər.",
+    "mission": "Pomidorların bol günəş işığı almasına və torpağın nəm saxlamasına diqqət edin.",
+    "care_tip": "Pomidorların bol günəş işığı almasına və torpağın nəm saxlamasına diqqət edin.",
+    "difficulty": "Growing · ★★",
+    "source": "Gemini Vision"
   },
   "scan_history": [
+    {
+      "id": "01ac761c990c",
+      "name": "Tomato",
+      "species": "Tomato",
+      "category": "herb",
+      "scanned_at": "2026-12-28T03:51:40",
+      "fact": "A tomato stem can grow extra roots where a buried section touches moist soil.",
+      "diagnosis": "Bitkinin yarpaqları və meyvələri təravətli görünür, lakin gizli xəstəliklər ola bilər.",
+      "mission": "Pomidorların bol günəş işığı almasına və torpağın nəm saxlamasına diqqət edin.",
+      "difficulty": "Growing · ★★",
+      "health_note": "Bitkinin yarpaqları və meyvələri təravətli görünür, lakin gizli xəstəliklər ola bilər.",
+      "care_tip": "Pomidorların bol günəş işığı almasına və torpağın nəm saxlamasına diqqət edin.",
+      "confidence": 99
+    },
     {
       "id": "0fe592417220",
       "name": "Tomato",
@@ -1685,14 +1727,14 @@
     "timezone": "Asia/Baku"
   },
   "weather": {
-    "temperature": 8.6,
-    "wind_speed": 19.6,
+    "temperature": 8.4,
+    "wind_speed": 20.9,
     "is_day": false,
     "sunrise": "2026-12-26T08:03",
     "sunset": "2026-12-26T17:20",
     "timezone": "Asia/Baku",
     "utc_offset_seconds": 14400,
-    "humidity": 74.0,
+    "humidity": 76.0,
     "weather_code": 3,
     "condition": "Overcast",
     "cloud_cover": 100.0,
@@ -1701,7 +1743,7 @@
     "daylight_hours": 9.3,
     "forecast_weather_code": 3,
     "forecast_temperature_max": 10.7,
-    "observed_at": "2026-12-26T20:45",
+    "observed_at": "2026-12-26T21:45",
     "is_live": true
   }
 }
