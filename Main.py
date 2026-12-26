@@ -18,12 +18,6 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv(Path(__file__).resolve().with_name(".env.api"), override=False)
-except ImportError:
-    pass
-
 import flet as ft
 
 from ai_scanner import (
@@ -31,8 +25,11 @@ from ai_scanner import (
     MissingAPIKeyError,
     PlantScanError,
     ScannerUnavailableError,
+    load_gemini_api_key,
     scan_image,
 )
+
+load_gemini_api_key()
 
 
 APP_NAME = "Greeny Lab"

@@ -32,7 +32,7 @@ except ImportError:  # google-genai normally brings Pydantic; keep app startup g
     Field = None  # type: ignore[assignment,misc]
 
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
 MAX_IMAGE_EDGE = 800
 MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 
@@ -55,6 +55,32 @@ class InvalidImageError(PlantScanError):
 
 class GeminiRequestError(PlantScanError):
     """Raised for network, API, or invalid model response errors."""
+
+
+def load_gemini_api_key() -> str:
+    """Load the first non-empty key from the process, `.env`, or `.env.api`."""
+    current = os.getenv("GEMINI_API_KEY", "").strip()
+    if current:
+        return current
+    try:
+        from dotenv import dotenv_values
+    except ImportError:
+        return ""
+
+    app_dir = Path(__file__).resolve().parent
+    for filename in (".env", ".env.api"):
+        try:
+            values = dotenv_values(app_dir / filename)
+        except (OSError, UnicodeError):
+            continue
+        candidate = str(values.get("GEMINI_API_KEY") or "").strip()
+        if candidate:
+            os.environ["GEMINI_API_KEY"] = candidate
+            return candidate
+    return ""
+
+
+load_gemini_api_key()
 
 
 if BaseModel is not None and Field is not None:
@@ -131,7 +157,7 @@ def scan_image(image: bytes | str | Path, *, api_key: str | None = None) -> dict
     `image` may be Flet-uploaded bytes or a local path for desktop scripts.
     The API key is read only when a scan starts and is never persisted.
     """
-    key = (api_key if api_key is not None else os.getenv("GEMINI_API_KEY", "")).strip()
+    key = (api_key or load_gemini_api_key()).strip()
     if not key:
         raise MissingAPIKeyError(
             "Gemini foto tan\\u0131ma haz\\u0131r deyil. GEMINI_API_KEY \\u0259lav\\u0259 et v\\u0259 ya oflayn qulluq b\\u0259l\\u0259d\\u00e7isind\\u0259n istifad\\u0259 et.".encode("ascii").decode("unicode_escape")
