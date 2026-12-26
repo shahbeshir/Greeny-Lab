@@ -1,12 +1,12 @@
 {
   "version": 7,
   "reference_garden_v1": true,
-  "xp": 1245,
-  "streak": 2,
-  "last_care_date": "2026-12-25",
-  "dew_drops": 1,
+  "xp": 1305,
+  "streak": 3,
+  "last_care_date": "2026-12-27",
+  "dew_drops": 0,
   "clock_offset_hours": 30,
-  "last_quest_date": "2026-12-26",
+  "last_quest_date": "2026-12-27",
   "last_chest_date": "2026-12-21",
   "unlocked_badges": [
     "first_sprout",
@@ -21,12 +21,26 @@
       "name": "Limon Ağacı",
       "species": "Lemon tree",
       "category": "tree",
-      "water": 89.1,
-      "sun": 70.0,
-      "sunlight_hours": 4.2,
+      "water": 72.3,
+      "sun": 36.7,
+      "sunlight_hours": 2.2,
       "sunlight_need_hours": 6.0,
-      "care_actions": 4,
+      "care_actions": 6,
       "care_log": [
+        {
+          "time": "2026-12-27T21:13:20",
+          "action": "Reminder",
+          "details": "Inspect sunlight and turn the pot · Check that light reaches the plant evenly. marked done",
+          "temperature": 10.2,
+          "condition": "Overcast"
+        },
+        {
+          "time": "2026-12-27T21:13:19",
+          "action": "Reminder",
+          "details": "Inspect sunlight and turn the pot · Check that light reaches the plant evenly. marked done",
+          "temperature": 10.2,
+          "condition": "Overcast"
+        },
         {
           "time": "2026-12-25T04:14:47",
           "action": "Water",
@@ -63,28 +77,44 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
       "watering_frequency_days": 12,
-      "last_care_at": "2026-12-25T04:14:47",
+      "last_care_at": "2026-12-27T21:13:20",
       "planted_at": "2026-11-29T05:43:59",
       "care_path_stage": 0,
       "care_path_steps": 8,
-      "care_path_progress": 4
+      "care_path_progress": 6,
+      "species_id": "lemon_tree",
+      "care_path_complete": false,
+      "auto_reminder_state": {
+        "rotation": {
+          "last_done": "2026-12-27",
+          "next_due_date": "2027-01-10"
+        }
+      },
+      "auto_reminder_enabled": {}
     },
     {
       "id": "1996b99260",
       "name": "Qızılgül",
       "species": "Rose",
       "category": "flower",
-      "water": 83.9,
-      "sun": 70.0,
-      "sunlight_hours": 4.2,
+      "water": 99.5,
+      "sun": 36.7,
+      "sunlight_hours": 2.2,
       "sunlight_need_hours": 6.0,
-      "care_actions": 11,
+      "care_actions": 12,
       "care_log": [
+        {
+          "time": "2026-12-27T20:17:29",
+          "action": "Water",
+          "details": "Watered 1.7 glasses · hydration 61% → 100% at 10°C",
+          "temperature": 10.4,
+          "condition": "Overcast"
+        },
         {
           "time": "2026-12-25T03:43:09",
           "action": "Water",
@@ -170,25 +200,29 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "journal": [],
       "quiz_date": "2026-12-10",
       "quiz_answered": true,
-      "last_care_at": "2026-12-25T03:43:09",
+      "last_care_at": "2026-12-27T20:17:29",
       "watering_frequency_days": 5,
       "planted_at": "2026-11-29T04:04:30",
       "care_path_stage": 2,
       "care_path_steps": 6,
-      "care_path_progress": 5
+      "care_path_progress": 6,
+      "species_id": "rose",
+      "care_path_complete": false,
+      "auto_reminder_state": {},
+      "auto_reminder_enabled": {}
     },
     {
       "id": "reference-fern",
       "species": "Boston fern",
       "name": "Paporotnik",
       "category": "potted",
-      "water": 84.7,
-      "sun": 100,
-      "sunlight_hours": 4.2,
+      "water": 61.3,
+      "sun": 55.0,
+      "sunlight_hours": 2.2,
       "sunlight_need_hours": 4.0,
       "care_actions": 9,
       "care_log": [
@@ -256,7 +290,7 @@
           "condition": "Clear sky"
         }
       ],
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -265,15 +299,19 @@
       "planted_at": "2026-12-21T01:28:20",
       "care_path_stage": 0,
       "care_path_steps": 6,
-      "care_path_progress": 6
+      "care_path_progress": 6,
+      "species_id": "boston_fern",
+      "care_path_complete": false,
+      "auto_reminder_state": {},
+      "auto_reminder_enabled": {}
     },
     {
       "id": "starter-aloe",
       "species": "Aloe vera",
       "name": "Aloye",
-      "water": 84.9,
-      "sun": 70.0,
-      "sunlight_hours": 4.2,
+      "water": 61.5,
+      "sun": 36.7,
+      "sunlight_hours": 2.2,
       "care_actions": 23,
       "category": "potted",
       "sunlight_need_hours": 6.0,
@@ -321,7 +359,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "journal": [],
       "quiz_date": "2026-12-15",
       "quiz_answered": true,
@@ -329,17 +367,21 @@
       "last_care_at": "2026-12-25T04:19:46",
       "planted_at": "2026-11-29T04:03:01",
       "care_path_stage": 3,
-      "care_path_steps": 6,
-      "care_path_progress": 5
+      "care_path_steps": 4,
+      "care_path_progress": 4,
+      "species_id": "aloe_vera",
+      "care_path_complete": false,
+      "auto_reminder_state": {},
+      "auto_reminder_enabled": {}
     },
     {
       "id": "reference-palm",
       "species": "Palm tree",
       "name": "Palma",
       "category": "tree",
-      "water": 88.0,
-      "sun": 70.0,
-      "sunlight_hours": 4.2,
+      "water": 71.2,
+      "sun": 36.7,
+      "sunlight_hours": 2.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 4,
       "care_log": [
@@ -372,7 +414,7 @@
           "condition": "Partly cloudy"
         }
       ],
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
@@ -381,16 +423,20 @@
       "care_path_stage": 0,
       "care_path_steps": 6,
       "care_path_progress": 4,
-      "last_care_at": "2026-12-25T03:47:46"
+      "last_care_at": "2026-12-25T03:47:46",
+      "species_id": "palm_tree",
+      "care_path_complete": false,
+      "auto_reminder_state": {},
+      "auto_reminder_enabled": {}
     },
     {
       "id": "86c50bb673",
       "name": "Little Leaf",
       "species": "Aloe vera",
       "category": "potted",
-      "water": 84.9,
-      "sun": 70.0,
-      "sunlight_hours": 4.2,
+      "water": 61.5,
+      "sun": 36.7,
+      "sunlight_hours": 2.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 5,
       "care_log": [
@@ -433,13 +479,17 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "watering_frequency_days": 7,
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
-      "care_path_steps": 7,
-      "care_path_progress": 5,
-      "last_care_at": "2026-12-25T03:48:03"
+      "care_path_steps": 4,
+      "care_path_progress": 4,
+      "last_care_at": "2026-12-25T03:48:03",
+      "species_id": "aloe_vera",
+      "care_path_complete": false,
+      "auto_reminder_state": {},
+      "auto_reminder_enabled": {}
     },
     {
       "id": "1bf3fe16dd",
@@ -447,9 +497,9 @@
       "species": "Tomato plant",
       "category": "potted",
       "watering_frequency_days": 7,
-      "water": 84.9,
-      "sun": 70.0,
-      "sunlight_hours": 4.2,
+      "water": 61.5,
+      "sun": 36.7,
+      "sunlight_hours": 2.2,
       "sunlight_need_hours": 6.0,
       "care_actions": 1,
       "care_log": [
@@ -464,15 +514,1475 @@
       "journal": [],
       "quiz_date": "",
       "quiz_answered": false,
-      "last_environment_at": "2026-12-26T06:10:38",
+      "last_environment_at": "2026-12-27T21:13:28",
       "planted_at": "2026-12-24T05:11:01",
       "care_path_stage": 0,
       "care_path_steps": 5,
       "care_path_progress": 1,
-      "last_care_at": "2026-12-25T04:15:08"
+      "last_care_at": "2026-12-25T04:15:08",
+      "species_id": "tomato_plant",
+      "care_path_complete": false,
+      "auto_reminder_state": {},
+      "auto_reminder_enabled": {}
     }
   ],
-  "selected_plant_id": "1996b99260",
+  "species_database": {
+    "aloe_vera": {
+      "species_id": "aloe_vera",
+      "species": "Aloe Vera",
+      "category": "potted",
+      "sunlight": "4–8 hours of bright, indirect sunlight daily; a south or east windowsill is a good start.",
+      "watering": "Water deeply only when the top 2–3 cm of soil is completely dry. About every 14 days in spring/summer and every 28–30 days in fall/winter.",
+      "soil_and_pot": "A terracotta or clay pot with drainage holes and a well-draining cactus/succulent mix with sand or perlite.",
+      "temperature": "Ideal 13–27°C; protect from cold drafts and frost below 10°C.",
+      "safety_note": "Keep away from pets; Aloe can be toxic to cats and dogs if eaten.",
+      "growth_stages": [
+        {
+          "stage_id": "root_establishment",
+          "title": "Root Establishment & Setup",
+          "duration_label": "Weeks 1–4",
+          "min_steps": 4,
+          "max_steps": 4,
+          "instructions": [
+            {
+              "title": "Pot & soil check",
+              "do": "Use a draining pot 1–2 inches wider than the root ball with cactus or succulent mix.",
+              "why": "Open soil and a drain hole help roots stay healthy.",
+              "tip": "Terracotta and a little perlite work well."
+            },
+            {
+              "title": "Find a sunny spot",
+              "do": "Place Aloe by a bright south or east window for 4–6 hours of indirect light.",
+              "why": "Bright light helps its leaves grow firm and upright.",
+              "tip": "Avoid sudden, harsh midday sun."
+            },
+            {
+              "title": "Let new roots rest",
+              "do": "After planting or repotting, wait 3–5 days before the first watering.",
+              "why": "Tiny root breaks need time to heal.",
+              "tip": "A dry rest is safer than extra water."
+            },
+            {
+              "title": "Check dry soil",
+              "do": "Touch the top 2–3 cm of soil. Water deeply only when it is completely dry, then let excess drain.",
+              "why": "Aloe stores water in its leaves and dislikes soggy roots.",
+              "tip": "Never pour water into the center rosette."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check Aloe soil before watering",
+              "warm_days": 14,
+              "cool_days": 30,
+              "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Rotate the pot 90°",
+              "days": 14,
+              "instruction": "Turn the pot a quarter turn for even sunlight."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Gently dust the leaves",
+              "days": 30,
+              "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."
+            }
+          ],
+          "warnings": [
+            "Never mist leaves or pour water into the center rosette.",
+            "Protect Aloe from cold drafts and frost below 10°C.",
+            "Keep away from pets; Aloe can be toxic to cats and dogs if eaten."
+          ],
+          "scan_checkpoint": {
+            "id": "adaptation_scan",
+            "title": "Adaptation Scan",
+            "when": "After the setup steps, about 2–4 weeks after planting.",
+            "criteria": "Look for firm, upright green leaves, no mushy or yellow base, and a healthy light color."
+          }
+        },
+        {
+          "stage_id": "steady_growth",
+          "title": "Young Sprout & Steady Growth",
+          "duration_label": "Months 2–6",
+          "min_steps": 4,
+          "max_steps": 4,
+          "instructions": [
+            {
+              "title": "Water deeply, then wait",
+              "do": "Water the soil only after it dries: about every two weeks in warm months and monthly in winter.",
+              "why": "Aloe likes a full drink followed by a dry spell.",
+              "tip": "Always check the soil first."
+            },
+            {
+              "title": "Turn the pot",
+              "do": "Rotate your pot 90° every two weeks.",
+              "why": "Each side gets a fair share of window light.",
+              "tip": "Add a rotation reminder if that helps."
+            },
+            {
+              "title": "Brush away dust",
+              "do": "Gently wipe leaf surfaces with a dry, soft cloth.",
+              "why": "Clean leaves can catch the light more easily.",
+              "tip": "Do not mist the leaves."
+            },
+            {
+              "title": "Check the temperature",
+              "do": "Keep Aloe around 13–27°C and away from cold window drafts.",
+              "why": "Aloe grows best in a cozy, frost-free spot.",
+              "tip": "Move it away from a chilly window at night."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check Aloe soil before watering",
+              "warm_days": 14,
+              "cool_days": 30,
+              "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Rotate the pot 90°",
+              "days": 14,
+              "instruction": "Turn the pot a quarter turn for even sunlight."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Gently dust the leaves",
+              "days": 30,
+              "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."
+            }
+          ],
+          "warnings": [
+            "Soft or yellow leaves can mean too much water.",
+            "Thin or wrinkled leaves may need a soil check, not an automatic drink."
+          ],
+          "scan_checkpoint": {
+            "id": "leaf_health_scan",
+            "title": "Leaf Health & Light Scan",
+            "when": "After the steady-growth care steps, around 6–8 leaves.",
+            "criteria": "Thin or wrinkled means thirsty; soft or yellow can mean too much water; pale or stretched means more light; brown tips can mean harsh direct sun."
+          }
+        },
+        {
+          "stage_id": "strong_rosette",
+          "title": "Strong Rosette & Seasonal Care",
+          "duration_label": "Months 6–12",
+          "min_steps": 4,
+          "max_steps": 4,
+          "instructions": [
+            {
+              "title": "Try the gentle squeeze test",
+              "do": "Feel an outer leaf gently. Plump and firm is hydrated; thin and soft is a cue to check soil.",
+              "why": "Leaves can show how the plant is doing.",
+              "tip": "Do not squeeze hard or pull the leaf."
+            },
+            {
+              "title": "Inspect leaf bases",
+              "do": "Look for white cottony pests or brown scale bumps. Remove only fully dry outer leaves cleanly at the base.",
+              "why": "Early checks make small problems easier to spot.",
+              "tip": "Ask an adult before trimming."
+            },
+            {
+              "title": "Optional spring plant food",
+              "do": "With an adult, use one lightly diluted succulent fertilizer feed in spring or summer.",
+              "why": "A small seasonal feed can support active growth.",
+              "tip": "Skip feeding in fall and winter."
+            },
+            {
+              "title": "Notice the season",
+              "do": "Reduce watering in autumn and winter when growth slows.",
+              "why": "Aloe uses less water while it rests.",
+              "tip": "The soil still needs to dry between drinks."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check Aloe soil before watering",
+              "warm_days": 14,
+              "cool_days": 30,
+              "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Rotate the pot 90°",
+              "days": 14,
+              "instruction": "Turn the pot a quarter turn for even sunlight."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Gently dust the leaves",
+              "days": 30,
+              "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."
+            }
+          ],
+          "warnings": [
+            "Never use fertilizer at full strength.",
+            "Trim only completely dry leaves, and ask an adult first."
+          ],
+          "scan_checkpoint": {
+            "id": "vitality_scan",
+            "title": "1-Year Vitality & Pot Size Scan",
+            "when": "At the strong-rosette milestone, around 10–12 leaves.",
+            "criteria": "Check for a strong, pest-free rosette and see whether roots are crowded and need a larger pot."
+          }
+        },
+        {
+          "stage_id": "pups_and_repotting",
+          "title": "Repotting & Baby Pups",
+          "duration_label": "Years 1–2",
+          "min_steps": 4,
+          "max_steps": 4,
+          "instructions": [
+            {
+              "title": "Look for baby pups",
+              "do": "Check around the soil line for small Aloe offshoots.",
+              "why": "Pups are new plants growing beside the parent.",
+              "tip": "Leave them attached if they are still tiny."
+            },
+            {
+              "title": "Repot only when crowded",
+              "do": "In spring, use fresh cactus mix and a draining pot only 2.5–4 cm wider if roots are crowded.",
+              "why": "A snug pot helps avoid extra wet soil.",
+              "tip": "Ask an adult to help with repotting."
+            },
+            {
+              "title": "Separate rooted pups (optional)",
+              "do": "An adult can gently separate a rooted pup into its own small pot with drainage.",
+              "why": "A rooted pup can grow into a new Aloe.",
+              "tip": "Do not pull a pup that is not ready."
+            },
+            {
+              "title": "Give repotted roots a rest",
+              "do": "Wait 3–5 days after repotting before watering.",
+              "why": "Roots need a little time to settle and heal.",
+              "tip": "Keep the pot in bright indirect light."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check Aloe soil before watering",
+              "warm_days": 14,
+              "cool_days": 30,
+              "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Rotate the pot 90°",
+              "days": 14,
+              "instruction": "Turn the pot a quarter turn for even sunlight."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Gently dust the leaves",
+              "days": 30,
+              "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."
+            }
+          ],
+          "warnings": [
+            "Repotting and separating pups are jobs to do with an adult.",
+            "Never use a pot without a drainage hole."
+          ],
+          "scan_checkpoint": {
+            "id": "pup_recovery_scan",
+            "title": "Post-Repot & Pup Scan",
+            "when": "After repotting or completing the pup-care steps.",
+            "criteria": "Check that the plant has recovered, leaves remain firm, and any baby pups are growing well."
+          }
+        },
+        {
+          "stage_id": "mature_aloe",
+          "title": "Mature Aloe Vera & Safe Harvest",
+          "duration_label": "Year 3+",
+          "min_steps": 3,
+          "max_steps": 3,
+          "instructions": [
+            {
+              "title": "Keep a steady care rhythm",
+              "do": "Keep bright indirect light, dry-soil watering, and a slower winter routine.",
+              "why": "A calm, steady routine suits a mature Aloe.",
+              "tip": "Check soil before every drink."
+            },
+            {
+              "title": "Learn safe leaf harvesting",
+              "do": "Only with an adult, harvest a thick outer leaf over 20 cm cleanly at its base. Rinse away yellow sap before using clear inner gel.",
+              "why": "Yellow sap (latex/aloin) is not the clear inner gel.",
+              "tip": "Never eat Aloe or use it on skin without an adult."
+            },
+            {
+              "title": "Watch for a flower stalk",
+              "do": "Look for a tall flower stalk when the plant gets plenty of year-round light.",
+              "why": "A mature Aloe can surprise you with blooms.",
+              "tip": "Enjoy the flower; do not force it."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check Aloe soil before watering",
+              "warm_days": 14,
+              "cool_days": 30,
+              "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Rotate the pot 90°",
+              "days": 14,
+              "instruction": "Turn the pot a quarter turn for even sunlight."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Gently dust the leaves",
+              "days": 30,
+              "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."
+            }
+          ],
+          "warnings": [
+            "Leaf harvesting must be done with an adult.",
+            "Keep Aloe away from pets and do not eat it."
+          ],
+          "scan_checkpoint": {
+            "id": "aloe_mastery_scan",
+            "title": "Aloe Mastery Scan",
+            "when": "At the final milestone.",
+            "criteria": "Check the mature plant's overall health and look for a sturdy rosette or flower stalk."
+          }
+        }
+      ]
+    },
+    "lemon_tree": {
+      "species_id": "lemon_tree",
+      "species": "Lemon tree",
+      "category": "tree",
+      "growth_stages": [
+        {
+          "stage_id": "generic_1",
+          "title": "Settle In",
+          "duration_label": "Getting started",
+          "min_steps": 8,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            },
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            },
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 12,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_1",
+            "title": "Settle In Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_2",
+          "title": "Steady Growth",
+          "duration_label": "Growing",
+          "min_steps": 7,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 12,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_2",
+            "title": "Steady Growth Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_3",
+          "title": "Strong & Healthy",
+          "duration_label": "Established",
+          "min_steps": 6,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            },
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 12,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_3",
+            "title": "Strong & Healthy Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        }
+      ]
+    },
+    "rose": {
+      "species_id": "rose",
+      "species": "Rose",
+      "category": "flower",
+      "growth_stages": [
+        {
+          "stage_id": "generic_1",
+          "title": "Settle In",
+          "duration_label": "Getting started",
+          "min_steps": 5,
+          "max_steps": 7,
+          "instructions": [
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            },
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 5,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_1",
+            "title": "Settle In Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_2",
+          "title": "Steady Growth",
+          "duration_label": "Growing",
+          "min_steps": 4,
+          "max_steps": 6,
+          "instructions": [
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 5,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_2",
+            "title": "Steady Growth Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_3",
+          "title": "Strong & Healthy",
+          "duration_label": "Established",
+          "min_steps": 6,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            },
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 5,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_3",
+            "title": "Strong & Healthy Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        }
+      ]
+    },
+    "boston_fern": {
+      "species_id": "boston_fern",
+      "species": "Boston fern",
+      "category": "potted",
+      "growth_stages": [
+        {
+          "stage_id": "generic_1",
+          "title": "Settle In",
+          "duration_label": "Getting started",
+          "min_steps": 6,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            },
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 7,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_1",
+            "title": "Settle In Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_2",
+          "title": "Steady Growth",
+          "duration_label": "Growing",
+          "min_steps": 5,
+          "max_steps": 7,
+          "instructions": [
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 7,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_2",
+            "title": "Steady Growth Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_3",
+          "title": "Strong & Healthy",
+          "duration_label": "Established",
+          "min_steps": 7,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            },
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            },
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 7,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_3",
+            "title": "Strong & Healthy Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        }
+      ]
+    },
+    "palm_tree": {
+      "species_id": "palm_tree",
+      "species": "Palm tree",
+      "category": "tree",
+      "growth_stages": [
+        {
+          "stage_id": "generic_1",
+          "title": "Settle In",
+          "duration_label": "Getting started",
+          "min_steps": 6,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            },
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 12,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_1",
+            "title": "Settle In Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_2",
+          "title": "Steady Growth",
+          "duration_label": "Growing",
+          "min_steps": 8,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 12,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_2",
+            "title": "Steady Growth Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_3",
+          "title": "Strong & Healthy",
+          "duration_label": "Established",
+          "min_steps": 7,
+          "max_steps": 8,
+          "instructions": [
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            },
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            },
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 12,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_3",
+            "title": "Strong & Healthy Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        }
+      ]
+    },
+    "tomato_plant": {
+      "species_id": "tomato_plant",
+      "species": "Tomato plant",
+      "category": "potted",
+      "growth_stages": [
+        {
+          "stage_id": "generic_1",
+          "title": "Settle In",
+          "duration_label": "Getting started",
+          "min_steps": 5,
+          "max_steps": 7,
+          "instructions": [
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            },
+            {
+              "title": "Look closely",
+              "do": "Check leaves and stems for new growth or changes.",
+              "why": "Small changes are useful clues.",
+              "tip": "Ask an adult if you notice pests."
+            },
+            {
+              "title": "Choose a good spot",
+              "do": "Give your plant a bright place that suits its light needs.",
+              "why": "A steady spot helps it adjust.",
+              "tip": "Check the sunlight bar."
+            },
+            {
+              "title": "Check the soil",
+              "do": "Feel the soil before watering and follow this plant's needs.",
+              "why": "Roots need the right balance of air and water.",
+              "tip": "Do not water on a timer alone."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 7,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_1",
+            "title": "Settle In Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_2",
+          "title": "Steady Growth",
+          "duration_label": "Growing",
+          "min_steps": 4,
+          "max_steps": 6,
+          "instructions": [
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            },
+            {
+              "title": "Turn or check the leaves",
+              "do": "Inspect the whole plant and turn its pot if it leans toward light.",
+              "why": "Even light can help balanced growth.",
+              "tip": "Move heavy pots with an adult."
+            },
+            {
+              "title": "Notice new growth",
+              "do": "Look for a new leaf, shoot, or flower.",
+              "why": "Growth is a sign your care is helping.",
+              "tip": "Take a journal snapshot if you like."
+            },
+            {
+              "title": "Keep a care rhythm",
+              "do": "Check water and light regularly for this plant.",
+              "why": "Small, steady care supports growth.",
+              "tip": "Use the plant's own care bars."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 7,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_2",
+            "title": "Steady Growth Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        },
+        {
+          "stage_id": "generic_3",
+          "title": "Strong & Healthy",
+          "duration_label": "Established",
+          "min_steps": 3,
+          "max_steps": 5,
+          "instructions": [
+            {
+              "title": "Review its growing spot",
+              "do": "Check whether the plant still has enough room, light, and drainage.",
+              "why": "Needs can change as plants grow.",
+              "tip": "Ask an adult before repotting."
+            },
+            {
+              "title": "Check for leaf changes",
+              "do": "Inspect the plant gently for healthy new growth and any unusual spots.",
+              "why": "A quick look can catch changes early.",
+              "tip": "Do not use treatments without an adult."
+            },
+            {
+              "title": "Celebrate a milestone",
+              "do": "Take a close look and record what has changed since it joined your garden.",
+              "why": "A scan helps compare its growth story.",
+              "tip": "Keep the photo in its plant journal."
+            }
+          ],
+          "care_rules": [
+            {
+              "id": "watering",
+              "title": "Check soil moisture",
+              "days": 7,
+              "instruction": "Check the soil and follow the needs of this plant before watering."
+            },
+            {
+              "id": "rotation",
+              "title": "Inspect sunlight and turn the pot",
+              "days": 14,
+              "instruction": "Check that light reaches the plant evenly."
+            },
+            {
+              "id": "leaf_care",
+              "title": "Inspect the leaves",
+              "days": 30,
+              "instruction": "Look gently for dust, pests, or new growth."
+            }
+          ],
+          "warnings": [
+            "Follow the care needs for this plant type; do not overwater."
+          ],
+          "scan_checkpoint": {
+            "id": "generic_scan_3",
+            "title": "Strong & Healthy Scan",
+            "when": "When this stage's care steps are complete.",
+            "criteria": "Look for healthy leaves and signs of steady growth."
+          }
+        }
+      ]
+    }
+  },
+  "selected_plant_id": "5f5e11ab65",
   "daily_quests": {
     "garden_visit": false,
     "soil_check": false,
@@ -544,23 +2054,23 @@
     "timezone": "Asia/Baku"
   },
   "weather": {
-    "temperature": 7.3,
-    "wind_speed": 15.6,
-    "is_day": false,
-    "sunrise": "2026-12-25T08:03",
-    "sunset": "2026-12-25T17:19",
+    "temperature": 10.2,
+    "wind_speed": 23.8,
+    "is_day": true,
+    "sunrise": "2026-12-26T08:03",
+    "sunset": "2026-12-26T17:20",
     "timezone": "Asia/Baku",
     "utc_offset_seconds": 14400,
-    "humidity": 90.0,
+    "humidity": 68.0,
     "weather_code": 3,
     "condition": "Overcast",
-    "cloud_cover": 89.0,
+    "cloud_cover": 97.0,
     "precipitation": 0.0,
-    "sunshine_hours": 7.8,
+    "sunshine_hours": 4.2,
     "daylight_hours": 9.3,
     "forecast_weather_code": 3,
-    "forecast_temperature_max": 10.9,
-    "observed_at": "2026-12-25T00:00",
+    "forecast_temperature_max": 10.4,
+    "observed_at": "2026-12-26T15:00",
     "is_live": true
   }
 }

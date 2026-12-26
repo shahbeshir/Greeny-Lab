@@ -47,6 +47,7 @@ BADGE_INFO = {
     "seven_day_star": ("7-Day Streak Star", "Seven days of thoughtful plant care!", "⭐"),
     "quest_champion": ("Quest Champion", "You finished all of today's mini-quests.", "🏆"),
     "five_plants_collected": ("5 Plants Collected", "You discovered five different plants with the scanner.", "📚"),
+    "aloe_master": ("Aloe Master", "You completed all five Aloe Vera growth stages.", "🌟"),
 }
 
 GARDEN_DECOR = [
@@ -90,6 +91,194 @@ CATEGORY_LABELS = {
 CARE_PATH_RANGES = {"herb": (3, 5), "flower": (4, 6), "potted": (5, 7), "tree": (6, 8)}
 
 
+ALOE_VERA_STAGES = [
+    {
+        "stage_id": "root_establishment", "title": "Root Establishment & Setup", "duration_label": "Weeks 1–4",
+        "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Pot & soil check", "do": "Use a draining pot 1–2 inches wider than the root ball with cactus or succulent mix.", "why": "Open soil and a drain hole help roots stay healthy.", "tip": "Terracotta and a little perlite work well."},
+            {"title": "Find a sunny spot", "do": "Place Aloe by a bright south or east window for 4–6 hours of indirect light.", "why": "Bright light helps its leaves grow firm and upright.", "tip": "Avoid sudden, harsh midday sun."},
+            {"title": "Let new roots rest", "do": "After planting or repotting, wait 3–5 days before the first watering.", "why": "Tiny root breaks need time to heal.", "tip": "A dry rest is safer than extra water."},
+            {"title": "Check dry soil", "do": "Touch the top 2–3 cm of soil. Water deeply only when it is completely dry, then let excess drain.", "why": "Aloe stores water in its leaves and dislikes soggy roots.", "tip": "Never pour water into the center rosette."},
+        ],
+        "care_rules": [
+            {"id": "watering", "title": "Check Aloe soil before watering", "warm_days": 14, "cool_days": 30, "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."},
+            {"id": "rotation", "title": "Rotate the pot 90°", "days": 14, "instruction": "Turn the pot a quarter turn for even sunlight."},
+            {"id": "leaf_care", "title": "Gently dust the leaves", "days": 30, "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."},
+        ],
+        "warnings": ["Never mist leaves or pour water into the center rosette.", "Protect Aloe from cold drafts and frost below 10°C.", "Keep away from pets; Aloe can be toxic to cats and dogs if eaten."],
+        "scan_checkpoint": {"id": "adaptation_scan", "title": "Adaptation Scan", "when": "After the setup steps, about 2–4 weeks after planting.", "criteria": "Look for firm, upright green leaves, no mushy or yellow base, and a healthy light color."},
+    },
+    {
+        "stage_id": "steady_growth", "title": "Young Sprout & Steady Growth", "duration_label": "Months 2–6",
+        "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Water deeply, then wait", "do": "Water the soil only after it dries: about every two weeks in warm months and monthly in winter.", "why": "Aloe likes a full drink followed by a dry spell.", "tip": "Always check the soil first."},
+            {"title": "Turn the pot", "do": "Rotate your pot 90° every two weeks.", "why": "Each side gets a fair share of window light.", "tip": "Add a rotation reminder if that helps."},
+            {"title": "Brush away dust", "do": "Gently wipe leaf surfaces with a dry, soft cloth.", "why": "Clean leaves can catch the light more easily.", "tip": "Do not mist the leaves."},
+            {"title": "Check the temperature", "do": "Keep Aloe around 13–27°C and away from cold window drafts.", "why": "Aloe grows best in a cozy, frost-free spot.", "tip": "Move it away from a chilly window at night."},
+        ],
+        "care_rules": [
+            {"id": "watering", "title": "Check Aloe soil before watering", "warm_days": 14, "cool_days": 30, "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."},
+            {"id": "rotation", "title": "Rotate the pot 90°", "days": 14, "instruction": "Turn the pot a quarter turn for even sunlight."},
+            {"id": "leaf_care", "title": "Gently dust the leaves", "days": 30, "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."},
+        ],
+        "warnings": ["Soft or yellow leaves can mean too much water.", "Thin or wrinkled leaves may need a soil check, not an automatic drink."],
+        "scan_checkpoint": {"id": "leaf_health_scan", "title": "Leaf Health & Light Scan", "when": "After the steady-growth care steps, around 6–8 leaves.", "criteria": "Thin or wrinkled means thirsty; soft or yellow can mean too much water; pale or stretched means more light; brown tips can mean harsh direct sun."},
+    },
+    {
+        "stage_id": "strong_rosette", "title": "Strong Rosette & Seasonal Care", "duration_label": "Months 6–12",
+        "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Try the gentle squeeze test", "do": "Feel an outer leaf gently. Plump and firm is hydrated; thin and soft is a cue to check soil.", "why": "Leaves can show how the plant is doing.", "tip": "Do not squeeze hard or pull the leaf."},
+            {"title": "Inspect leaf bases", "do": "Look for white cottony pests or brown scale bumps. Remove only fully dry outer leaves cleanly at the base.", "why": "Early checks make small problems easier to spot.", "tip": "Ask an adult before trimming."},
+            {"title": "Optional spring plant food", "do": "With an adult, use one lightly diluted succulent fertilizer feed in spring or summer.", "why": "A small seasonal feed can support active growth.", "tip": "Skip feeding in fall and winter."},
+            {"title": "Notice the season", "do": "Reduce watering in autumn and winter when growth slows.", "why": "Aloe uses less water while it rests.", "tip": "The soil still needs to dry between drinks."},
+        ],
+        "care_rules": [
+            {"id": "watering", "title": "Check Aloe soil before watering", "warm_days": 14, "cool_days": 30, "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."},
+            {"id": "rotation", "title": "Rotate the pot 90°", "days": 14, "instruction": "Turn the pot a quarter turn for even sunlight."},
+            {"id": "leaf_care", "title": "Gently dust the leaves", "days": 30, "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."},
+        ],
+        "warnings": ["Never use fertilizer at full strength.", "Trim only completely dry leaves, and ask an adult first."],
+        "scan_checkpoint": {"id": "vitality_scan", "title": "1-Year Vitality & Pot Size Scan", "when": "At the strong-rosette milestone, around 10–12 leaves.", "criteria": "Check for a strong, pest-free rosette and see whether roots are crowded and need a larger pot."},
+    },
+    {
+        "stage_id": "pups_and_repotting", "title": "Repotting & Baby Pups", "duration_label": "Years 1–2",
+        "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Look for baby pups", "do": "Check around the soil line for small Aloe offshoots.", "why": "Pups are new plants growing beside the parent.", "tip": "Leave them attached if they are still tiny."},
+            {"title": "Repot only when crowded", "do": "In spring, use fresh cactus mix and a draining pot only 2.5–4 cm wider if roots are crowded.", "why": "A snug pot helps avoid extra wet soil.", "tip": "Ask an adult to help with repotting."},
+            {"title": "Separate rooted pups (optional)", "do": "An adult can gently separate a rooted pup into its own small pot with drainage.", "why": "A rooted pup can grow into a new Aloe.", "tip": "Do not pull a pup that is not ready."},
+            {"title": "Give repotted roots a rest", "do": "Wait 3–5 days after repotting before watering.", "why": "Roots need a little time to settle and heal.", "tip": "Keep the pot in bright indirect light."},
+        ],
+        "care_rules": [
+            {"id": "watering", "title": "Check Aloe soil before watering", "warm_days": 14, "cool_days": 30, "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."},
+            {"id": "rotation", "title": "Rotate the pot 90°", "days": 14, "instruction": "Turn the pot a quarter turn for even sunlight."},
+            {"id": "leaf_care", "title": "Gently dust the leaves", "days": 30, "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."},
+        ],
+        "warnings": ["Repotting and separating pups are jobs to do with an adult.", "Never use a pot without a drainage hole."],
+        "scan_checkpoint": {"id": "pup_recovery_scan", "title": "Post-Repot & Pup Scan", "when": "After repotting or completing the pup-care steps.", "criteria": "Check that the plant has recovered, leaves remain firm, and any baby pups are growing well."},
+    },
+    {
+        "stage_id": "mature_aloe", "title": "Mature Aloe Vera & Safe Harvest", "duration_label": "Year 3+",
+        "min_steps": 3, "max_steps": 3,
+        "instructions": [
+            {"title": "Keep a steady care rhythm", "do": "Keep bright indirect light, dry-soil watering, and a slower winter routine.", "why": "A calm, steady routine suits a mature Aloe.", "tip": "Check soil before every drink."},
+            {"title": "Learn safe leaf harvesting", "do": "Only with an adult, harvest a thick outer leaf over 20 cm cleanly at its base. Rinse away yellow sap before using clear inner gel.", "why": "Yellow sap (latex/aloin) is not the clear inner gel.", "tip": "Never eat Aloe or use it on skin without an adult."},
+            {"title": "Watch for a flower stalk", "do": "Look for a tall flower stalk when the plant gets plenty of year-round light.", "why": "A mature Aloe can surprise you with blooms.", "tip": "Enjoy the flower; do not force it."},
+        ],
+        "care_rules": [
+            {"id": "watering", "title": "Check Aloe soil before watering", "warm_days": 14, "cool_days": 30, "instruction": "Check that the top 2–3 cm of soil is bone dry before watering."},
+            {"id": "rotation", "title": "Rotate the pot 90°", "days": 14, "instruction": "Turn the pot a quarter turn for even sunlight."},
+            {"id": "leaf_care", "title": "Gently dust the leaves", "days": 30, "instruction": "Wipe with a dry, soft cloth. Do not mist Aloe leaves."},
+        ],
+        "warnings": ["Leaf harvesting must be done with an adult.", "Keep Aloe away from pets and do not eat it."],
+        "scan_checkpoint": {"id": "aloe_mastery_scan", "title": "Aloe Mastery Scan", "when": "At the final milestone.", "criteria": "Check the mature plant's overall health and look for a sturdy rosette or flower stalk."},
+    },
+]
+
+BOTANICAL_DATABASE: dict[str, dict[str, Any]] = {
+    "aloe_vera": {
+        "species_id": "aloe_vera", "species": "Aloe Vera", "category": "potted",
+        "sunlight": "4–8 hours of bright, indirect sunlight daily; a south or east windowsill is a good start.",
+        "watering": "Water deeply only when the top 2–3 cm of soil is completely dry. About every 14 days in spring/summer and every 28–30 days in fall/winter.",
+        "soil_and_pot": "A terracotta or clay pot with drainage holes and a well-draining cactus/succulent mix with sand or perlite.",
+        "temperature": "Ideal 13–27°C; protect from cold drafts and frost below 10°C.",
+        "safety_note": "Keep away from pets; Aloe can be toxic to cats and dogs if eaten.",
+        "growth_stages": ALOE_VERA_STAGES,
+    },
+}
+
+
+def species_identifier(species: str) -> str:
+    normalized = re.sub(r"[^a-z0-9]+", "_", species.casefold()).strip("_")
+    if "aloe" in normalized:
+        return "aloe_vera"
+    return normalized or "green_plant"
+
+
+def generic_growth_stages(plant: dict[str, Any]) -> list[dict[str, Any]]:
+    titles = ("Settle In", "Steady Growth", "Strong & Healthy")
+    steps = (
+        [
+            ("Choose a good spot", "Give your plant a bright place that suits its light needs.", "A steady spot helps it adjust.", "Check the sunlight bar."),
+            ("Check the soil", "Feel the soil before watering and follow this plant's needs.", "Roots need the right balance of air and water.", "Do not water on a timer alone."),
+            ("Look closely", "Check leaves and stems for new growth or changes.", "Small changes are useful clues.", "Ask an adult if you notice pests."),
+        ],
+        [
+            ("Keep a care rhythm", "Check water and light regularly for this plant.", "Small, steady care supports growth.", "Use the plant's own care bars."),
+            ("Turn or check the leaves", "Inspect the whole plant and turn its pot if it leans toward light.", "Even light can help balanced growth.", "Move heavy pots with an adult."),
+            ("Notice new growth", "Look for a new leaf, shoot, or flower.", "Growth is a sign your care is helping.", "Take a journal snapshot if you like."),
+        ],
+        [
+            ("Review its growing spot", "Check whether the plant still has enough room, light, and drainage.", "Needs can change as plants grow.", "Ask an adult before repotting."),
+            ("Check for leaf changes", "Inspect the plant gently for healthy new growth and any unusual spots.", "A quick look can catch changes early.", "Do not use treatments without an adult."),
+            ("Celebrate a milestone", "Take a close look and record what has changed since it joined your garden.", "A scan helps compare its growth story.", "Keep the photo in its plant journal."),
+        ],
+    )
+    result = []
+    for stage_index, stage_title in enumerate(titles):
+        count = max(3, min(8, care_path_interval(plant, stage_index)))
+        instructions = []
+        for index in range(count):
+            title, action, why, tip = steps[stage_index][index % len(steps[stage_index])]
+            instructions.append({"title": title, "do": action, "why": why, "tip": tip})
+        result.append({
+            "stage_id": f"generic_{stage_index + 1}", "title": stage_title,
+            "duration_label": ("Getting started", "Growing", "Established")[stage_index],
+            "min_steps": count, "max_steps": min(8, count + 2), "instructions": instructions,
+            "care_rules": [
+                {"id": "watering", "title": "Check soil moisture", "days": max(2, int(plant.get("watering_frequency_days", 7))), "instruction": "Check the soil and follow the needs of this plant before watering."},
+                {"id": "rotation", "title": "Inspect sunlight and turn the pot", "days": 14, "instruction": "Check that light reaches the plant evenly."},
+                {"id": "leaf_care", "title": "Inspect the leaves", "days": 30, "instruction": "Look gently for dust, pests, or new growth."},
+            ],
+            "warnings": ["Follow the care needs for this plant type; do not overwater."],
+            "scan_checkpoint": {"id": f"generic_scan_{stage_index + 1}", "title": f"{stage_title} Scan", "when": "When this stage's care steps are complete.", "criteria": "Look for healthy leaves and signs of steady growth."},
+        })
+    return result
+
+
+def growth_stages_for(plant: dict[str, Any], database: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    species_id = str(plant.get("species_id") or species_identifier(str(plant.get("species", ""))))
+    profile = (database or BOTANICAL_DATABASE).get(species_id)
+    if isinstance(profile, dict) and isinstance(profile.get("growth_stages"), list) and profile["growth_stages"]:
+        stages = profile["growth_stages"]
+        def valid_stage(stage: Any) -> bool:
+            if not isinstance(stage, dict) or not isinstance(stage.get("instructions"), list):
+                return False
+            if not all(isinstance(step, dict) for step in stage["instructions"]):
+                return False
+            try:
+                minimum = int(stage.get("min_steps", len(stage["instructions"])))
+            except (TypeError, ValueError):
+                return False
+            return (
+                len(stage["instructions"]) >= max(1, min(8, minimum))
+                and isinstance(stage.get("care_rules", []), list)
+                and isinstance(stage.get("scan_checkpoint", {}), dict)
+            )
+
+        if all(valid_stage(stage) for stage in stages):
+            return stages
+    return generic_growth_stages(plant)
+
+
+def ensure_species_profile(database: dict[str, Any], plant: dict[str, Any]) -> dict[str, Any]:
+    species = str(plant.get("species", "Green plant"))
+    species_id = str(plant.get("species_id") or species_identifier(species))
+    plant["species_id"] = species_id
+    current = database.get(species_id)
+    if not isinstance(current, dict) or not isinstance(current.get("growth_stages"), list):
+        database[species_id] = {
+            "species_id": species_id,
+            "species": species,
+            "category": plant.get("category", "potted"),
+            "growth_stages": generic_growth_stages(plant),
+        }
+    return database[species_id]
+
+
 def care_path_interval(plant: dict[str, Any], stage: int = 0) -> int:
     """Choose a stable, plant-specific number of care steps for this growth interval."""
     species = str(plant.get("species", "")).casefold()
@@ -100,26 +289,38 @@ def care_path_interval(plant: dict[str, Any], stage: int = 0) -> int:
     return low + ((seed + max(0, int(stage)) * 2) % (high - low + 1))
 
 
-def initialize_care_path(plant: dict[str, Any]) -> None:
+def initialize_care_path(plant: dict[str, Any], database: dict[str, Any] | None = None) -> None:
     """Restore the independent path state stored with each plant."""
     try:
         actions = max(0, int(plant.get("care_actions", 0)))
     except (TypeError, ValueError):
         actions = 0
+    stages = growth_stages_for(plant, database)
     if any(key not in plant for key in ("care_path_stage", "care_path_steps", "care_path_progress")):
         stage = actions // max(1, care_path_interval(plant))
-        interval = care_path_interval(plant, stage)
+        stage = min(stage, len(stages) - 1)
+        interval = int(stages[stage].get("min_steps", care_path_interval(plant, stage)))
         plant.setdefault("care_path_stage", stage)
         plant.setdefault("care_path_steps", interval)
         plant.setdefault("care_path_progress", actions % interval)
     try:
-        plant["care_path_stage"] = max(0, int(plant.get("care_path_stage", 0)))
-        plant["care_path_steps"] = max(3, min(8, int(plant.get("care_path_steps", care_path_interval(plant)))))
+        plant["care_path_stage"] = max(0, min(len(stages) - 1, int(plant.get("care_path_stage", 0))))
+        stage = stages[plant["care_path_stage"]]
+        stage_min_steps = int(stage.get("min_steps", care_path_interval(plant, plant["care_path_stage"])))
+        plant["care_path_steps"] = max(1, min(8, stage_min_steps))
         plant["care_path_progress"] = max(0, min(plant["care_path_steps"], int(plant.get("care_path_progress", 0))))
+        plant.setdefault("care_path_complete", False)
+        if not isinstance(plant.get("auto_reminder_state"), dict):
+            plant["auto_reminder_state"] = {}
+        if not isinstance(plant.get("auto_reminder_enabled"), dict):
+            plant["auto_reminder_enabled"] = {}
     except (TypeError, ValueError):
         plant["care_path_stage"] = 0
-        plant["care_path_steps"] = care_path_interval(plant)
+        plant["care_path_steps"] = int(stages[0].get("min_steps", care_path_interval(plant)))
         plant["care_path_progress"] = 0
+        plant["care_path_complete"] = False
+        plant["auto_reminder_state"] = {}
+        plant["auto_reminder_enabled"] = {}
 
 REFERENCE_PLANTS = [
     {"id": "reference-lemon", "species": "Lemon tree", "name": "Limon Ağacı", "category": "tree"},
@@ -315,6 +516,7 @@ def reference_plant_record(definition: dict[str, str], now: datetime) -> dict[st
     plant = dict(definition)
     needed_hours = sunlight_need_for(plant)
     plant.update({
+        "species_id": species_identifier(str(plant.get("species", "Green plant"))),
         "water": 48.0,
         "sun": 50.0,
         "sunlight_hours": round(needed_hours * 0.5, 1),
@@ -328,7 +530,7 @@ def reference_plant_record(definition: dict[str, str], now: datetime) -> dict[st
     if plant["id"] == "starter-aloe":
         plant["water"] = 45.0
         plant["care_actions"] = 2
-    initialize_care_path(plant)
+    initialize_care_path(plant, BOTANICAL_DATABASE)
     return plant
 
 
@@ -368,6 +570,7 @@ def migrate_reference_plants(plants: list[dict[str, Any]], now: datetime) -> lis
             needed_hours = sunlight_need_for(definition)
             saved.update({
                 "species": definition["species"],
+                "species_id": species_identifier(definition["species"]),
                 "name": definition["name"],
                 "category": definition["category"],
                 "sunlight_need_hours": needed_hours,
@@ -463,8 +666,13 @@ def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
 
 def create_default_data(now: datetime) -> dict[str, Any]:
     today = now.date().isoformat()
+    plants = [reference_plant_record(definition, now) for definition in REFERENCE_PLANTS]
+    species_database = json.loads(json.dumps(BOTANICAL_DATABASE))
+    for plant in plants:
+        ensure_species_profile(species_database, plant)
+        initialize_care_path(plant, species_database)
     return {
-        "version": 7,
+        "version": 8,
         "reference_garden_v1": True,
         "xp": 140,
         "streak": 3,
@@ -474,7 +682,8 @@ def create_default_data(now: datetime) -> dict[str, Any]:
         "last_quest_date": today,
         "last_chest_date": "",
         "unlocked_badges": ["first_sprout"],
-        "plants": [reference_plant_record(definition, now) for definition in REFERENCE_PLANTS],
+        "plants": plants,
+        "species_database": species_database,
         "selected_plant_id": "starter-aloe",
         "daily_quests": {quest["id"]: False for quest in QUESTS},
         "discovered_plants": [],
@@ -513,6 +722,13 @@ class GardenStore:
             now = local_now()
             base = create_default_data(now)
             base.update(loaded)
+            saved_species = loaded.get("species_database")
+            species_database = json.loads(json.dumps(BOTANICAL_DATABASE))
+            if isinstance(saved_species, dict):
+                for species_key, profile in saved_species.items():
+                    if isinstance(profile, dict) and isinstance(profile.get("growth_stages"), list):
+                        species_database[str(species_key)] = profile
+            base["species_database"] = species_database
             if not isinstance(base.get("plants"), list) or not base["plants"]:
                 base["plants"] = create_default_data(now)["plants"]
             legacy_stamp = str(loaded.get("last_simulated_at") or loaded.get("last_environment_at") or now.isoformat())
@@ -525,6 +741,7 @@ class GardenStore:
                 plant.setdefault("species", "Green plant")
                 plant.setdefault("name", plant["species"])
                 plant["category"] = plant.get("category") if plant.get("category") in CATEGORY_LABELS else category_for_species(plant["species"])
+                plant.setdefault("species_id", species_identifier(plant["species"]))
                 try:
                     frequency_days = int(plant.get("watering_frequency_days", default_watering_frequency_days(plant["category"])))
                 except (TypeError, ValueError):
@@ -536,7 +753,8 @@ class GardenStore:
                 plant.setdefault("sunlight_need_hours", sunlight_need_for(plant))
                 plant.pop("sunlight_day", None)
                 plant.setdefault("care_actions", 0)
-                initialize_care_path(plant)
+                ensure_species_profile(base["species_database"], plant)
+                initialize_care_path(plant, base["species_database"])
                 if not isinstance(plant.get("care_log"), list):
                     plant["care_log"] = []
                 if not isinstance(plant.get("journal"), list):
@@ -556,6 +774,10 @@ class GardenStore:
                 normalized_plants = create_default_data(now)["plants"]
             if not loaded.get("reference_garden_v1"):
                 normalized_plants = migrate_reference_plants(normalized_plants, now)
+            for plant in normalized_plants:
+                plant["species_id"] = species_identifier(str(plant.get("species", "Green plant")))
+                ensure_species_profile(base["species_database"], plant)
+                initialize_care_path(plant, base["species_database"])
             base["reference_garden_v1"] = True
             base["plants"] = normalized_plants
             valid_ids = {plant["id"] for plant in normalized_plants}
@@ -564,6 +786,29 @@ class GardenStore:
                 base["selected_plant_id"] = normalized_plants[0]["id"]
             if not isinstance(base.get("reminders"), list):
                 base["reminders"] = []
+            normalized_reminders = []
+            valid_plant_ids = {str(plant["id"]) for plant in normalized_plants}
+            for index, original_reminder in enumerate(base["reminders"]):
+                if not isinstance(original_reminder, dict):
+                    continue
+                reminder = dict(original_reminder)
+                reminder.setdefault("id", f"reminder-{index + 1}")
+                reminder.setdefault("title", "Plant care")
+                reminder.setdefault("time", "09:00")
+                reminder.setdefault("repeat", "daily")
+                reminder.setdefault("target", "selected")
+                reminder.setdefault("enabled", True)
+                reminder.setdefault("created", now.date().isoformat())
+                reminder.setdefault("last_done", "")
+                if reminder.get("plant_id") is not None and str(reminder["plant_id"]) not in valid_plant_ids:
+                    reminder.pop("plant_id", None)
+                reminder["id"] = str(reminder["id"])
+                reminder["title"] = str(reminder["title"])[:80]
+                reminder["time"] = str(reminder.get("time") or "09:00")
+                reminder["repeat"] = str(reminder.get("repeat") or "daily")
+                reminder["enabled"] = bool(reminder.get("enabled", True))
+                normalized_reminders.append(reminder)
+            base["reminders"] = normalized_reminders
             loaded_quests = base.get("daily_quests")
             loaded_quests = loaded_quests if isinstance(loaded_quests, dict) else {}
             base["daily_quests"] = {quest["id"]: bool(loaded_quests.get(quest["id"], False)) for quest in QUESTS}
@@ -798,6 +1043,7 @@ def main(page: ft.Page) -> None:
     data["weather_location"] = resolve_saved_city(data.get("weather_location"))
     current_tab = 0
     active_plant_id: str | None = None
+    reminder_filter_id = str(data.get("selected_plant_id", "all"))
     selected_sample = "monstera"
     selected_image: bytes | None = None
     selected_image_name = ""
@@ -1021,6 +1267,7 @@ def main(page: ft.Page) -> None:
         add_badge("seven_day_star", int(data.get("streak", 0)) >= 7)
         add_badge("quest_champion", all(data["daily_quests"].get(quest["id"]) for quest in QUESTS))
         add_badge("five_plants_collected", len(data.get("discovered_plants", [])) >= 5)
+        add_badge("aloe_master", any(plant.get("species_id") == "aloe_vera" and plant.get("care_path_complete") for plant in data.get("plants", [])))
         return newly_unlocked
 
     def record_care_day() -> tuple[bool, str]:
@@ -1114,14 +1361,20 @@ def main(page: ft.Page) -> None:
         del history[40:]
 
     def advance_plant_path(plant: dict[str, Any], action: str) -> str:
-        initialize_care_path(plant)
+        initialize_care_path(plant, data.get("species_database"))
         progress = int(plant["care_path_progress"])
         steps = int(plant["care_path_steps"])
         if action.casefold() == "scan" and progress >= steps:
+            stages = growth_stages_for(plant, data.get("species_database"))
+            if int(plant["care_path_stage"]) >= len(stages) - 1:
+                plant["care_path_complete"] = True
+                plant["care_path_last_verified_at"] = clock_now().isoformat()
+                return "mastery_unlocked"
             stage = int(plant["care_path_stage"]) + 1
             plant["care_path_stage"] = stage
             plant["care_path_progress"] = 0
-            plant["care_path_steps"] = care_path_interval(plant, stage)
+            plant["care_path_steps"] = int(stages[stage].get("min_steps", care_path_interval(plant, stage)))
+            plant["care_path_complete"] = False
             plant["care_path_last_verified_at"] = clock_now().isoformat()
             return "checkpoint_cleared"
         if action.casefold() == "scan":
@@ -1130,6 +1383,33 @@ def main(page: ft.Page) -> None:
             return "checkpoint_waiting"
         plant["care_path_progress"] = progress + 1
         return "checkpoint_reached" if progress + 1 >= steps else "step_completed"
+
+    def complete_growth_step(plant_id: str, step_index: int) -> None:
+        plant = get_plant(plant_id)
+        initialize_care_path(plant, data.get("species_database"))
+        progress = int(plant["care_path_progress"])
+        if step_index != progress or progress >= int(plant["care_path_steps"]):
+            show_snack("Finish the highlighted step to keep your path moving.", color="#496A80")
+            return
+        stages = growth_stages_for(plant, data.get("species_database"))
+        stage = stages[int(plant["care_path_stage"])]
+        instruction = stage.get("instructions", [])[step_index]
+        append_care_log(plant, "Growth step", str(instruction.get("title", "Care step")))
+        plant["care_actions"] = int(plant.get("care_actions", 0)) + 1
+        plant["last_care_at"] = clock_now().isoformat()
+        result = advance_plant_path(plant, "Growth step")
+        new_day, streak_message = record_care_day()
+        award_xp(10)
+        if new_day:
+            award_xp(25)
+        store.save()
+        refresh()
+        message = "Step complete! +10 Care Points."
+        if result == "checkpoint_reached":
+            message += " Your cloud scan checkpoint is ready."
+        if streak_message:
+            message += " " + streak_message
+        show_snack(message)
 
     def formatted_amount(amount: float, unit: str) -> str:
         value = f"{amount:g}"
@@ -1423,40 +1703,137 @@ def main(page: ft.Page) -> None:
             ], spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         )
 
-    def due_reminders() -> list[dict[str, Any]]:
-        now = clock_now()
-        today = now.date().isoformat()
-        result = []
-        for reminder in data["reminders"]:
-            if not reminder.get("enabled", True) or reminder.get("last_done") == today:
-                continue
+    def reminder_date(value: Any, fallback: Any = None) -> datetime.date:
+        for candidate in (value, fallback):
             try:
-                hour, minute = (int(part) for part in reminder.get("time", "00:00").split(":"))
-                scheduled = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                if candidate:
+                    return datetime.fromisoformat(str(candidate)[:10]).date()
             except (TypeError, ValueError):
                 continue
-            repeat = reminder.get("repeat", "daily")
-            if repeat == "weekends" and now.weekday() < 5:
-                continue
-            if repeat == "every2":
-                try:
-                    created = datetime.fromisoformat(reminder.get("created", today)).date()
-                    if (now.date() - created).days % 2:
-                        continue
-                except (TypeError, ValueError):
-                    pass
-            if timedelta(0) <= now - scheduled <= timedelta(hours=1):
-                result.append(reminder)
+        return clock_now().date()
+
+    def recommended_reminders(plant: dict[str, Any]) -> list[dict[str, Any]]:
+        stages = growth_stages_for(plant, data.get("species_database"))
+        initialize_care_path(plant, data.get("species_database"))
+        stage_data = stages[int(plant["care_path_stage"])]
+        rules = stage_data.get("care_rules", [])
+        care_log = plant.get("care_log", []) if isinstance(plant.get("care_log"), list) else []
+        saved_states = plant.setdefault("auto_reminder_state", {})
+        enabled_states = plant.setdefault("auto_reminder_enabled", {})
+        result: list[dict[str, Any]] = []
+        current_date = clock_now().date()
+        for rule in rules:
+            rule_id = str(rule.get("id", "care"))
+            if rule_id == "watering":
+                interval = int(rule.get("warm_days", 14) if 3 <= current_date.month <= 10 else rule.get("cool_days", rule.get("days", 30)))
+            else:
+                interval = max(1, int(rule.get("days", 14)))
+            keywords = {
+                "watering": ("water",),
+                "rotation": ("rotat", "turn the pot"),
+                "leaf_care": ("dust", "leaf", "clean"),
+            }.get(rule_id, (rule_id,))
+            latest = None
+            for entry in care_log:
+                if not isinstance(entry, dict):
+                    continue
+                haystack = f"{entry.get('action', '')} {entry.get('details', '')}".casefold()
+                if any(word in haystack for word in keywords):
+                    latest = entry.get("time")
+                    break
+            saved_state = saved_states.get(rule_id)
+            saved_done = saved_state.get("last_done") if isinstance(saved_state, dict) else saved_state
+            saved_next = saved_state.get("next_due_date") if isinstance(saved_state, dict) else None
+            anchor = saved_done or latest or plant.get("planted_at") or plant.get("last_care_at")
+            due_date = reminder_date(saved_next) if saved_next else reminder_date(anchor) + timedelta(days=interval)
+            result.append({
+                "id": f"auto:{plant['id']}:{rule_id}", "title": str(rule.get("title", "Plant care")),
+                "time": "09:00", "repeat": f"every{interval}", "plant_id": str(plant["id"]),
+                "target": "selected", "enabled": bool(enabled_states.get(rule_id, True)), "auto": True, "rule_id": rule_id,
+                "instruction": str(rule.get("instruction", "Check your plant gently.")),
+                "due_date": due_date.isoformat(), "next_due_date": due_date.isoformat(),
+                "due": current_date >= due_date,
+            })
+        step_count = int(plant.get("care_path_steps", 0))
+        progress = int(plant.get("care_path_progress", 0))
+        if not plant.get("care_path_complete") and step_count > 0 and progress >= step_count - 1:
+            checkpoint = stage_data.get("scan_checkpoint", {})
+            result.insert(0, {
+                "id": f"auto:{plant['id']}:scan_checkpoint", "title": str(checkpoint.get("title", "AI Scan checkpoint")),
+                "time": "Now", "repeat": "checkpoint", "plant_id": str(plant["id"]),
+                "target": "selected", "enabled": bool(enabled_states.get("scan_checkpoint", True)), "auto": True, "kind": "scan_checkpoint", "rule_id": "scan_checkpoint",
+                "instruction": str(checkpoint.get("criteria", "Scan the plant for healthy new growth.")),
+                "due_date": current_date.isoformat(), "next_due_date": current_date.isoformat(), "due": progress >= step_count,
+            })
         return result
 
+    def custom_reminder_is_due(reminder: dict[str, Any]) -> bool:
+        now = clock_now()
+        if not reminder.get("enabled", True):
+            return False
+        try:
+            hour, minute = (int(part) for part in str(reminder.get("time", "09:00")).split(":"))
+            time_reached = now.time() >= now.replace(hour=hour, minute=minute, second=0, microsecond=0).time()
+        except (TypeError, ValueError):
+            time_reached = True
+        if not time_reached:
+            return False
+        today = now.date()
+        repeat = str(reminder.get("repeat", "daily"))
+        if reminder.get("last_done") == today.isoformat():
+            return False
+        if repeat == "once":
+            return reminder_date(reminder.get("due_date"), reminder.get("created")) <= today
+        if repeat == "daily":
+            return reminder_date(reminder.get("due_date"), reminder.get("created")) <= today
+        if repeat == "weekends" and today.weekday() < 5:
+            return False
+        if repeat == "weekends":
+            return reminder_date(reminder.get("due_date"), reminder.get("created")) <= today
+        interval = {"every2": 2, "every14": 14, "every30": 30}.get(repeat)
+        if interval is None:
+            return False
+        if reminder.get("last_done"):
+            return today >= reminder_date(reminder.get("last_done")) + timedelta(days=interval)
+        return today >= reminder_date(reminder.get("due_date"), reminder.get("created"))
+
+    def reminders_for_filter(filter_id: str | None = None) -> list[dict[str, Any]]:
+        target_id = filter_id or reminder_filter_id
+        custom: list[dict[str, Any]] = []
+        for reminder in data.get("reminders", []):
+            linked = reminder.get("plant_id")
+            target = str(reminder.get("target", "selected"))
+            if target_id != "all" and linked and str(linked) != target_id:
+                continue
+            if target_id != "all" and not linked and target != "all" and target_id != str(data.get("selected_plant_id")):
+                continue
+            custom.append(reminder)
+        auto = []
+        plants = data.get("plants", []) if target_id == "all" else [get_plant(target_id)]
+        for plant in plants:
+            auto.extend(recommended_reminders(plant))
+        return [*custom, *auto]
+
+    def due_reminders(filter_id: str | None = None) -> list[dict[str, Any]]:
+        due = []
+        for reminder in reminders_for_filter(filter_id or reminder_filter_id):
+            if reminder.get("auto"):
+                if reminder.get("enabled", True) and reminder.get("due"):
+                    due.append(reminder)
+            elif custom_reminder_is_due(reminder):
+                due.append(reminder)
+        return due
+
     def due_banner(reminder: dict[str, Any]) -> ft.Control:
+        is_scan = reminder.get("kind") == "scan_checkpoint"
         card = panel(ft.Row([
             ft.Column([
-                text("🔔  Due now", 15, DEEP_GREEN, True),
+                text("☁️  AI Scan ready" if is_scan else "🔔  Due now", 15, DEEP_GREEN, True),
                 text(f"{reminder['time']} · {reminder['title']}", 12, MUTED),
             ], spacing=3, expand=True),
-            app_button("Done · +10 XP", lambda e, rid=reminder["id"]: complete_reminder(rid), bgcolor="#E9F3E3", color=GREEN),
+            app_button("Open AI Scan" if is_scan else "Done · +10 XP", lambda e, rid=reminder["id"]: complete_reminder(rid), bgcolor=GREEN if is_scan else "#E9F3E3", color=WHITE if is_scan else GREEN),
         ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER), bgcolor="#F0F7E9", padding=12)
+        return card
 
     def sway_flower(e: Any) -> None:
         e.control.rotate = 0.13 if e.data == "true" else -0.08
@@ -1470,8 +1847,11 @@ def main(page: ft.Page) -> None:
             weather_card(),
             screen_heading("Açıq səma altında", "My Garden", "Bitkilərindən birinə toxun, onun hekayəsinə bax."),
         ]
-        for reminder in due_reminders():
-            controls.append(due_banner(reminder))
+        garden_due = due_reminders(str(data.get("selected_plant_id", "")))
+        if garden_due:
+            # Keep the yard visible on launch; full reminder management lives on its own tab.
+            priority_due = next((item for item in garden_due if item.get("kind") == "scan_checkpoint"), garden_due[0])
+            controls.append(due_banner(priority_due))
         plants = [garden_plant_tile(plant) for plant in data["plants"]]
         scene_width = max(144.0, min(float(page.width or 430) - 36, 1084.0))
         tile_width = 116
@@ -2176,11 +2556,14 @@ def main(page: ft.Page) -> None:
 
     def care_path_view(plant: dict[str, Any]) -> ft.Control:
         """Build one saved, plant-specific care path for the open profile only."""
-        initialize_care_path(plant)
+        initialize_care_path(plant, data.get("species_database"))
         plant_id = str(plant["id"])
         step_count = int(plant["care_path_steps"])
         progress = int(plant["care_path_progress"])
         stage = int(plant["care_path_stage"])
+        stages = growth_stages_for(plant, data.get("species_database"))
+        stage_data = stages[stage]
+        instructions = stage_data.get("instructions", [])
         spacing = 59
         start_y = 30
         centers = [142, 202, 142, 82]
@@ -2229,7 +2612,9 @@ def main(page: ft.Page) -> None:
                 border_radius=24,
                 shadow=ft.BoxShadow(blur_radius=6, color="#1D4A2518", offset=(0, 3)),
                 content=ft.Icon(icon, size=19, color=foreground),
-                tooltip=f"Care step {index + 1} of {step_count}",
+                tooltip=str(instructions[index].get("title", f"Step {index + 1}")) if index < len(instructions) else f"Care step {index + 1}",
+                ink=True,
+                on_click=lambda e, pid=plant_id, step=index: open_growth_step(pid, step),
             ))
 
         for index in range(2):
@@ -2243,23 +2628,24 @@ def main(page: ft.Page) -> None:
             ))
 
         checkpoint_ready = progress >= step_count
+        path_complete = bool(plant.get("care_path_complete"))
         left_to_checkpoint = max(0, step_count - progress)
         gate_content = ft.Column([
             ft.Row([
                 text("☁️", 17), text("☁️", 21), text("☁️", 17),
             ], alignment=ft.MainAxisAlignment.CENTER, spacing=0, height=23),
-            text("AI Scan checkpoint", 12, DEEP_GREEN, True, text_align=ft.TextAlign.CENTER),
+            text(str(stage_data.get("scan_checkpoint", {}).get("title", "AI Scan checkpoint")), 12, DEEP_GREEN, True, text_align=ft.TextAlign.CENTER),
             text(
-                "Ready to check this plant's growth!" if checkpoint_ready else f"{left_to_checkpoint} care step{'s' if left_to_checkpoint != 1 else ''} to go",
-                10, GREEN if checkpoint_ready else MUTED, checkpoint_ready, text_align=ft.TextAlign.CENTER,
+                "Aloe Mastery unlocked! 🌟" if path_complete else "Ready to check this plant's growth!" if checkpoint_ready else f"{left_to_checkpoint} care step{'s' if left_to_checkpoint != 1 else ''} to go",
+                10, GREEN if checkpoint_ready or path_complete else MUTED, checkpoint_ready or path_complete, text_align=ft.TextAlign.CENTER,
             ),
             app_button(
-                "AI Scan · clear clouds" if checkpoint_ready else "AI Scan",
-                lambda e: navigate_to(2),
+                "Aloe Mastery ✓" if path_complete else "AI Scan · clear clouds" if checkpoint_ready else "AI Scan checkpoint",
+                lambda e, pid=plant_id: open_scan_checkpoint(pid),
                 icon=ft.Icons.IMAGE_SEARCH_ROUNDED,
                 bgcolor=GREEN if checkpoint_ready else "#E7EEE4",
-                color=WHITE if checkpoint_ready else "#98A597",
-                disabled=not checkpoint_ready,
+                color=WHITE if checkpoint_ready else "#6E806F",
+                disabled=path_complete,
                 expand=True,
             ),
         ], spacing=3, horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER)
@@ -2286,12 +2672,82 @@ def main(page: ft.Page) -> None:
         )
         path_view_nodes[plant_id] = path
         return ft.Column([
-            ft.Row([
-                text(f"Growth path · Stage {stage + 1}", 12, DEEP_GREEN, True),
-                text(f"{progress}/{step_count}", 11, GREEN, True),
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Column([
+                text(f"Stage {stage + 1}: {stage_data.get('title', 'Growing')}", 12, DEEP_GREEN, True, max_lines=2),
+                ft.Row([text(str(stage_data.get("duration_label", "")), 10, MUTED), text(f"{progress}/{step_count} steps", 11, GREEN, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ], spacing=2),
+            text("Tap the glowing step to see what to do next.", 10, MUTED),
             ft.Container(alignment=ft.Alignment.CENTER, content=path),
         ], spacing=5)
+
+    def open_growth_step(plant_id: str, step_index: int) -> None:
+        plant = get_plant(plant_id)
+        initialize_care_path(plant, data.get("species_database"))
+        stages = growth_stages_for(plant, data.get("species_database"))
+        stage_index = int(plant["care_path_stage"])
+        stage_data = stages[stage_index]
+        instructions = stage_data.get("instructions", [])
+        if not 0 <= step_index < len(instructions):
+            return
+        instruction = instructions[step_index]
+        active = step_index == int(plant["care_path_progress"]) and int(plant["care_path_progress"]) < int(plant["care_path_steps"])
+        completed = step_index < int(plant["care_path_progress"])
+        tip = str(instruction.get("tip", "Follow your plant's care needs."))
+
+        def finish(e: Any) -> None:
+            page.pop_dialog()
+            complete_growth_step(plant_id, step_index)
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text(str(instruction.get("title", "Care step")), 19, DEEP_GREEN, True),
+            content=ft.Column([
+                text(f"{stage_data.get('title', 'Growth stage')} · Step {step_index + 1}", 11, GREEN, True),
+                panel(ft.Column([
+                    text("What to do", 12, DEEP_GREEN, True), text(str(instruction.get("do", "Care for your plant gently.")), 13, INK),
+                    text("Why it helps", 12, DEEP_GREEN, True), text(str(instruction.get("why", "Small care steps support healthy growth.")), 13, INK),
+                ], spacing=4), bgcolor="#F7FAF5", padding=11),
+                panel(ft.Row([ft.Icon(ft.Icons.TIPS_AND_UPDATES_OUTLINED, color="#A87912", size=18), text(tip, 12, "#775B1B", expand=True)], spacing=7), bgcolor="#FFF8E1", padding=10),
+                text("This step is already complete." if completed else "Complete the highlighted step to open the next node." if active else "This step opens after the earlier steps are finished.", 11, GREEN if completed else MUTED),
+            ], tight=True, spacing=9, width=340, scroll=ft.ScrollMode.AUTO),
+            actions=[
+                app_button("Complete Step · +10", finish, icon=ft.Icons.CHECK_ROUNDED, disabled=not active),
+                app_button("Close", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
+
+    def open_scan_checkpoint(plant_id: str) -> None:
+        plant = get_plant(plant_id)
+        initialize_care_path(plant, data.get("species_database"))
+        stages = growth_stages_for(plant, data.get("species_database"))
+        stage_data = stages[int(plant["care_path_stage"])]
+        checkpoint = stage_data.get("scan_checkpoint", {})
+        ready = int(plant["care_path_progress"]) >= int(plant["care_path_steps"])
+        if plant.get("care_path_complete"):
+            prompt = "You completed every growth stage. Your Aloe Mastery badge is ready in Achievements!"
+        else:
+            prompt = f"When to scan: {checkpoint.get('when', 'after the care steps are complete')}\n\nLook for: {checkpoint.get('criteria', 'healthy leaves and steady growth')}"
+
+        def go_scan(e: Any) -> None:
+            page.pop_dialog()
+            data["selected_plant_id"] = plant_id
+            store.save()
+            navigate_to(2)
+
+        page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=text(str(checkpoint.get("title", "AI Scan checkpoint")), 19, DEEP_GREEN, True),
+            content=ft.Column([
+                text(prompt, 13, INK),
+                text("Finish the highlighted care steps first; your progress is saved for this plant." if not ready and not plant.get("care_path_complete") else "Your scan will check this plant and open its next growth stage." if ready else "", 11, MUTED),
+            ], tight=True, spacing=8, width=340),
+            actions=[
+                app_button("Scan Now", go_scan, icon=ft.Icons.IMAGE_SEARCH_ROUNDED, disabled=not ready or bool(plant.get("care_path_complete"))),
+                app_button("Close", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        ))
 
     async def animate_path_reveal(plant_id: str) -> None:
         await asyncio.sleep(0.05)
@@ -2394,11 +2850,17 @@ def main(page: ft.Page) -> None:
         ], spacing=9, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=12, bgcolor="#F6FAF2" if complete else WHITE)
 
     def reminder_card(reminder: dict[str, Any]) -> ft.Control:
-        repeat_names = {"daily": "Daily", "every2": "Every 2 days", "weekends": "Weekends"}
-        due = reminder in due_reminders()
+        repeat_names = {"daily": "Daily", "every2": "Every 2 days", "every14": "Every 14 days", "every30": "Every 30 days", "weekends": "Weekends", "once": "Once", "checkpoint": "Growth checkpoint"}
+        due = bool(reminder.get("due")) if reminder.get("auto") else custom_reminder_is_due(reminder)
+        linked_plant = next((plant for plant in data["plants"] if str(plant.get("id")) == str(reminder.get("plant_id", ""))), None)
+        target = "All plants" if reminder.get("target") == "all" else linked_plant.get("name", "Selected plant") if linked_plant else "Selected plant"
+        due_label = "AI Scan ready" if due and reminder.get("kind") == "scan_checkpoint" else "1 step away" if reminder.get("kind") == "scan_checkpoint" else "Due now" if due else f"Due {reminder.get('next_due_date') or reminder.get('due_date', '')}"
 
         def toggle(e: Any) -> None:
-            reminder["enabled"] = bool(e.control.value)
+            if reminder.get("auto") and linked_plant is not None:
+                linked_plant.setdefault("auto_reminder_enabled", {})[str(reminder.get("rule_id"))] = bool(e.control.value)
+            else:
+                reminder["enabled"] = bool(e.control.value)
             store.save()
             refresh()
 
@@ -2408,14 +2870,19 @@ def main(page: ft.Page) -> None:
             refresh()
             show_snack("Reminder removed.")
 
-        target = "All plants" if reminder.get("target") == "all" else "Selected plant"
+        if reminder.get("kind") == "scan_checkpoint":
+            action = app_button("AI Scan" if due else "View checkpoint", lambda e, pid=str(reminder.get("plant_id")): open_scan_checkpoint(pid), icon=ft.Icons.IMAGE_SEARCH_ROUNDED, bgcolor=GREEN if due else "#E8F1E3", color=WHITE if due else DEEP_GREEN, disabled=not reminder.get("enabled", True))
+        else:
+            action = app_button("Done · +10 XP", lambda e, rid=reminder["id"]: complete_reminder(rid), bgcolor="#E8F1E3", color=GREEN, disabled=not reminder.get("enabled", True))
         return panel(ft.Row([
             ft.Column([
-                ft.Row([text("🔔", 18), text(reminder.get("title", "Plant care"), 14, DEEP_GREEN, True), text("Due now", 10, GREEN, True) if due else text("", 10)], spacing=6),
+                ft.Row([text("☁️" if reminder.get("kind") == "scan_checkpoint" else "🔔", 18), text(reminder.get("title", "Plant care"), 14, DEEP_GREEN, True, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS), text(due_label, 10, GREEN if due else MUTED, due)], spacing=6),
                 text(f"{reminder.get('time', '09:00')} · {repeat_names.get(reminder.get('repeat'), 'Daily')} · {target}", 11, MUTED),
+                text(str(reminder.get("instruction", "")), 11, "#52766A", max_lines=2) if reminder.get("instruction") else ft.Container(height=0),
             ], spacing=4, expand=True),
             ft.Switch(value=bool(reminder.get("enabled", True)), on_change=toggle, active_color=GREEN),
-            ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color=RED, tooltip="Delete reminder", on_click=delete),
+            action,
+            ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, icon_color=RED, tooltip="Delete reminder", on_click=delete) if not reminder.get("auto") else ft.Container(width=4),
         ], spacing=5, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10)
 
     def quests_screen() -> ft.Control:
@@ -2433,9 +2900,20 @@ def main(page: ft.Page) -> None:
             text("Care reminders", 19, DEEP_GREEN, True),
             app_button("+ Add reminder", lambda e: add_reminder_dialog(), icon=ft.Icons.ADD_ALARM, bgcolor="#FFF0DA", color="#89521D"),
         ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
-        if not data["reminders"]:
-            controls.append(panel(text("No reminders yet. Add one when you want a gentle nudge.", 13, MUTED)))
-        controls.extend(reminder_card(reminder) for reminder in data["reminders"])
+        selected_label = next((plant.get("name", "Plant") for plant in data["plants"] if str(plant.get("id")) == reminder_filter_id), "All plants")
+        filter_options = [ft.DropdownOption(key="all", text="All plants")]
+        filter_options.extend(ft.DropdownOption(key=str(plant["id"]), text=str(plant.get("name", plant.get("species", "Plant")))) for plant in data["plants"])
+        filter_field = ft.Dropdown(
+            label="Reminders for", value=reminder_filter_id if reminder_filter_id == "all" or any(str(plant.get("id")) == reminder_filter_id for plant in data["plants"]) else str(data.get("selected_plant_id")),
+            options=filter_options, on_select=change_reminder_filter,
+            border_color="#DDE8D8", focused_border_color=GREEN, filled=True, fill_color=WHITE,
+        )
+        controls.append(filter_field)
+        shown_reminders = reminders_for_filter(reminder_filter_id)
+        if not shown_reminders:
+            controls.append(panel(text(f"No reminders for {selected_label} yet. Add a gentle care reminder when you need one.", 13, MUTED)))
+        else:
+            controls.extend(reminder_card(reminder) for reminder in shown_reminders)
         return ft.Column(controls, spacing=12, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
     def scan_history_detail(entry: dict[str, Any]) -> None:
@@ -2499,7 +2977,8 @@ def main(page: ft.Page) -> None:
         page.run_task(scan_plant)
 
     def scanner_screen() -> ft.Control:
-        controls: list[ft.Control] = [screen_heading("Look closely, little detective", "AI Scan 🔍", "Discover a plant, then revisit every clue here.")]
+        target_plant = get_plant()
+        controls: list[ft.Control] = [screen_heading("Look closely, little detective", "AI Scan 🔍", f"Scan target: {target_plant.get('name', 'your plant')} · discoveries stay in your history.")]
         controls.append(ft.Container(
             content=ft.Row([
                 ft.Container(width=48, height=48, bgcolor=WHITE, border_radius=16, alignment=ft.Alignment.CENTER,
@@ -2658,6 +3137,17 @@ def main(page: ft.Page) -> None:
             garden_preview_mode = chosen
             refresh()
 
+    def change_reminder_filter(e: Any) -> None:
+        nonlocal reminder_filter_id
+        selected = str(getattr(e.control, "value", "all") or "all")
+        if selected != "all" and any(str(plant.get("id")) == selected for plant in data["plants"]):
+            data["selected_plant_id"] = selected
+            reminder_filter_id = selected
+            store.save()
+        else:
+            reminder_filter_id = "all"
+        refresh()
+
     def navigate(e: Any) -> None:
         nonlocal current_tab, active_plant_id
         current_tab = int(e.control.selected_index)
@@ -2674,10 +3164,11 @@ def main(page: ft.Page) -> None:
         refresh()
 
     def open_plant(plant_id: str) -> None:
-        nonlocal active_plant_id
+        nonlocal active_plant_id, reminder_filter_id
         if not any(plant.get("id") == plant_id for plant in data["plants"]):
             return
         data["selected_plant_id"] = plant_id
+        reminder_filter_id = plant_id
         active_plant_id = plant_id
         store.save()
         navigate_to(1)
@@ -2762,6 +3253,8 @@ def main(page: ft.Page) -> None:
             message += " Care checkpoint reached! Run an AI Scan in this plant's profile to clear its clouds."
         elif path_result == "checkpoint_cleared":
             message += " Growth checked! The clouds cleared and the next path opened."
+        elif path_result == "mastery_unlocked":
+            message += " All Aloe stages complete! Aloe Master badge unlocked."
         if streak_message:
             message += " " + streak_message
         store.save()
@@ -2846,21 +3339,62 @@ def main(page: ft.Page) -> None:
         show_snack("Six demo hours passed. Water needs were recalculated from the live weather forecast.", color="#496A80")
 
     def complete_reminder(reminder_id: str) -> None:
-        reminder = next((item for item in data["reminders"] if item.get("id") == reminder_id), None)
+        reminder = next((item for item in reminders_for_filter("all") if item.get("id") == reminder_id), None)
         if not reminder:
             return
-        reminder["last_done"] = clock_now().date().isoformat()
-        targets = data["plants"] if reminder.get("target") == "all" else [get_plant()]
+        if reminder.get("kind") == "scan_checkpoint":
+            plant_id = str(reminder.get("plant_id", data.get("selected_plant_id", "")))
+            data["selected_plant_id"] = plant_id
+            open_scan_checkpoint(plant_id)
+            return
+        today = clock_now().date()
+        today_text = today.isoformat()
+        if reminder.get("auto"):
+            plant_id = str(reminder.get("plant_id", ""))
+            targets = [plant for plant in data["plants"] if str(plant.get("id")) == plant_id]
+            if targets:
+                target_plant = targets[0]
+                rule_id = str(reminder.get("rule_id"))
+                interval_days = int(str(reminder.get("repeat", "every14")).replace("every", "") or 14)
+                target_plant.setdefault("auto_reminder_state", {})[rule_id] = {
+                    "last_done": today_text,
+                    "next_due_date": (today + timedelta(days=interval_days)).isoformat(),
+                }
+        elif reminder.get("plant_id"):
+            targets = [plant for plant in data["plants"] if str(plant.get("id")) == str(reminder["plant_id"])]
+            reminder["last_done"] = today_text
+        elif reminder.get("target") == "all":
+            targets = list(data["plants"])
+            reminder["last_done"] = today_text
+        else:
+            targets = [get_plant()]
+            reminder["last_done"] = today_text
+        if not reminder.get("auto"):
+            interval_days = {"daily": 1, "every2": 2, "every14": 14, "every30": 30, "weekends": 7}.get(str(reminder.get("repeat")))
+            if str(reminder.get("repeat")) == "once":
+                reminder["enabled"] = False
+                reminder["next_due_date"] = ""
+            elif interval_days:
+                reminder["next_due_date"] = (today + timedelta(days=interval_days)).isoformat()
         checkpoint_ready = False
         for plant in targets:
-            append_care_log(plant, "Reminder", reminder.get("title", "Care reminder") + " marked done")
+            detail = reminder.get("title", "Care reminder")
+            if reminder.get("instruction"):
+                detail += " · " + str(reminder["instruction"])
+            append_care_log(plant, "Reminder", detail + " marked done")
             plant["care_actions"] = int(plant.get("care_actions", 0)) + 1
             plant["last_care_at"] = clock_now().isoformat()
             checkpoint_ready = advance_plant_path(plant, "Reminder") == "checkpoint_reached" or checkpoint_ready
+        new_day, streak_message = record_care_day()
         award_xp(10)
+        if new_day:
+            award_xp(25)
         store.save()
         refresh()
-        show_snack("Reminder complete! +10 XP. AI Scan checkpoint ready." if checkpoint_ready else "Reminder complete! +10 XP. Nice work! 🌿")
+        message = "Reminder complete! +10 XP. AI Scan checkpoint ready." if checkpoint_ready else "Reminder complete! +10 XP. Nice work! 🌿"
+        if streak_message:
+            message += " " + streak_message
+        show_snack(message)
 
     async def refresh_weather(e: Any = None, *, silent: bool = False) -> None:
         nonlocal weather_busy, weather_refresh_pending, weather_refresh_pending_silent
@@ -3093,6 +3627,7 @@ def main(page: ft.Page) -> None:
         ])
 
         def save_plant(e: Any) -> None:
+            nonlocal reminder_filter_id
             name = (name_field.value or "").strip()
             species = (species_field.value or "").strip()
             if not name or not species:
@@ -3113,6 +3648,7 @@ def main(page: ft.Page) -> None:
                 "id": plant_id,
                 "name": name,
                 "species": species,
+                "species_id": species_identifier(species),
                 "category": category,
                 "watering_frequency_days": watering_frequency,
                 "water": 65.0,
@@ -3127,9 +3663,11 @@ def main(page: ft.Page) -> None:
                 "last_environment_at": clock_now().isoformat(),
                 "planted_at": clock_now().isoformat(),
             }
-            initialize_care_path(plant)
+            ensure_species_profile(data.setdefault("species_database", {}), plant)
+            initialize_care_path(plant, data.get("species_database"))
             data["plants"].append(plant)
             data["selected_plant_id"] = plant_id
+            reminder_filter_id = plant_id
             award_xp(20)
             unlock_badges()
             store.save()
@@ -3173,6 +3711,7 @@ def main(page: ft.Page) -> None:
         ))
 
     def add_scanned_plant() -> None:
+        nonlocal reminder_filter_id
         if not scan_result:
             return
         species = scan_result.get("species", "Mystery plant")
@@ -3182,6 +3721,7 @@ def main(page: ft.Page) -> None:
             "id": plant_id,
             "name": species.split()[0],
             "species": species,
+            "species_id": species_identifier(species),
             "category": category,
             "watering_frequency_days": default_watering_frequency_days(category),
             "water": 65.0,
@@ -3196,9 +3736,11 @@ def main(page: ft.Page) -> None:
             "last_environment_at": clock_now().isoformat(),
             "planted_at": clock_now().isoformat(),
         }
-        initialize_care_path(plant)
+        ensure_species_profile(data.setdefault("species_database", {}), plant)
+        initialize_care_path(plant, data.get("species_database"))
         data["plants"].append(plant)
         data["selected_plant_id"] = plant_id
+        reminder_filter_id = plant_id
         award_xp(50)
         unlock_badges()
         store.save()
@@ -3319,23 +3861,26 @@ def main(page: ft.Page) -> None:
         scan_busy = False
         path_result = care_action("scan", target_plant_id)
         refresh()
-        if path_result == "checkpoint_cleared":
-            path_reveal_pending.add(target_plant_id)
+        if path_result in {"checkpoint_cleared", "mastery_unlocked"}:
+            if path_result == "checkpoint_cleared":
+                path_reveal_pending.add(target_plant_id)
             open_plant(target_plant_id)
-            page.run_task(animate_path_reveal, target_plant_id)
+            if path_result == "checkpoint_cleared":
+                page.run_task(animate_path_reveal, target_plant_id)
 
     def add_reminder_dialog() -> None:
         title_field = ft.TextField(label="Reminder name", value="Water my plant", max_length=36)
         time_field = ft.TextField(label="Time (24-hour clock)", value="08:00", max_length=5)
+        due_date_field = ft.TextField(label="First due date (YYYY-MM-DD)", value=clock_now().date().isoformat(), max_length=10)
         repeat_field = ft.Dropdown(label="Repeat", value="daily", options=[
             ft.DropdownOption(key="daily", text="Daily"),
             ft.DropdownOption(key="every2", text="Every 2 days"),
+            ft.DropdownOption(key="every14", text="Every 14 days"),
+            ft.DropdownOption(key="every30", text="Every 30 days"),
             ft.DropdownOption(key="weekends", text="Weekends"),
+            ft.DropdownOption(key="once", text="Once"),
         ])
-        target_field = ft.Dropdown(label="Plant target", value="selected", options=[
-            ft.DropdownOption(key="selected", text="Selected plant"),
-            ft.DropdownOption(key="all", text="All plants"),
-        ])
+        linked_plant = get_plant()
 
         def save_reminder(e: Any) -> None:
             title_value = (title_field.value or "").strip()
@@ -3344,6 +3889,12 @@ def main(page: ft.Page) -> None:
                 datetime.strptime(time_value, "%H:%M")
             except ValueError:
                 time_field.error_text = "Use a time like 08:00."
+                page.update()
+                return
+            try:
+                datetime.strptime((due_date_field.value or "").strip(), "%Y-%m-%d")
+            except ValueError:
+                due_date_field.error_text = "Use a date like 2026-12-26."
                 page.update()
                 return
             if not title_value:
@@ -3355,9 +3906,12 @@ def main(page: ft.Page) -> None:
                 "title": title_value,
                 "time": time_value,
                 "repeat": repeat_field.value or "daily",
-                "target": target_field.value or "selected",
+                "target": "selected",
+                "plant_id": str(linked_plant["id"]),
                 "enabled": True,
                 "created": clock_now().date().isoformat(),
+                "due_date": (due_date_field.value or "").strip(),
+                "next_due_date": (due_date_field.value or "").strip(),
                 "last_done": "",
             })
             store.save()
@@ -3367,8 +3921,8 @@ def main(page: ft.Page) -> None:
 
         page.show_dialog(ft.AlertDialog(
             modal=True,
-            title=text("Add a care reminder", 20, DEEP_GREEN, True),
-            content=ft.Column([title_field, time_field, repeat_field, target_field], tight=True, spacing=9, scroll=ft.ScrollMode.AUTO, height=350),
+            title=text(f"Add a reminder for {linked_plant.get('name', 'your plant')}", 20, DEEP_GREEN, True),
+            content=ft.Column([title_field, time_field, due_date_field, repeat_field], tight=True, spacing=9, scroll=ft.ScrollMode.AUTO, height=380),
             actions=[app_button("Save reminder", save_reminder), app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN)],
             actions_alignment=ft.MainAxisAlignment.END,
         ))
