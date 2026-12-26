@@ -48,6 +48,8 @@ BADGE_INFO = {
     "quest_champion": ("Quest Champion", "You finished all of today's mini-quests.", "🏆"),
     "five_plants_collected": ("5 Plants Collected", "You discovered five different plants with the scanner.", "📚"),
     "aloe_master": ("Aloe Master", "You completed all five Aloe Vera growth stages.", "🌟"),
+    "tomato_master": ("Tomato Master", "You completed all five Tomato growth stages.", "🍅"),
+    "rose_master": ("Rose Master", "You completed all five Rose growth stages.", "🌹"),
 }
 
 GARDEN_DECOR = [
@@ -58,26 +60,26 @@ GARDEN_DECOR = [
 ]
 
 SAMPLES = {
-    "monstera": {
-        "species": "Monstera deliciosa",
-        "fact": "Its leaf holes help wind pass through in tropical forests!",
-        "diagnosis": "Looking leafy and happy",
-        "mission": "Give it bright, indirect light. Water when the top of the soil feels dry.",
+    "aloe_vera": {
+        "species": "Aloe vera", "species_id": "aloe_vera", "category": "potted",
+        "fact": "Aloe stores water in its thick leaves, so its soil needs time to dry between drinks.",
+        "diagnosis": "No clear problem is visible from this sample.",
+        "mission": "Feel the soil first. If it is still damp, wait before watering.",
         "difficulty": "Gentle · ★",
     },
     "tomato": {
-        "species": "Tomato plant",
-        "fact": "Tomatoes are fruits, but cooks often use them like vegetables.",
-        "diagnosis": "Healthy little tomato plant",
-        "mission": "Keep the soil lightly moist and give it a sunny spot each day.",
+        "species": "Tomato", "species_id": "tomato", "category": "herb",
+        "fact": "A tomato is a fruit botanically: it grows from a flower and contains seeds.",
+        "diagnosis": "No clear problem is visible from this sample.",
+        "mission": "Keep the soil evenly moist and give the plant a bright, sunny place.",
         "difficulty": "Growing · ★★",
     },
-    "fern": {
-        "species": "Boston fern",
-        "fact": "Ferns are ancient plants that grow from tiny spores instead of seeds.",
-        "diagnosis": "A little dry around the edges",
-        "mission": "Water the soil gently and move your fern away from hot, direct sun.",
-        "difficulty": "Gentle · ★",
+    "rose": {
+        "species": "Rose", "species_id": "rose", "category": "flower",
+        "fact": "Rose hips are the fruit that can form after a flower is pollinated.",
+        "diagnosis": "No clear problem is visible from this sample.",
+        "mission": "Check the leaves gently and water the soil near the roots when it is dry.",
+        "difficulty": "Growing · ★★",
     },
 }
 
@@ -178,23 +180,243 @@ ALOE_VERA_STAGES = [
     },
 ]
 
+TOMATO_CARE_RULES = [
+    {"id": "watering", "title": "Keep tomato soil evenly moist", "days": 2, "instruction": "Check the soil often, especially in warm weather. Water at the soil line when it begins to dry; do not leave roots sitting in water."},
+    {"id": "sunlight_rotation", "title": "Give the tomato a sunny spot", "days": 1, "instruction": "Aim for about 6–8 hours of direct sun. Turn a container a little when one side keeps leaning toward the light."},
+    {"id": "stem_sucker_check", "title": "Check the stem and side shoots", "days": 3, "instruction": "Look where each leaf joins the main stem. Ask an adult whether this variety needs support or side-shoot pruning; bush tomatoes usually keep their side shoots."},
+]
+
+TOMATO_STAGES = [
+    {
+        "stage_id": "seedling_sunny_setup", "title": "Seedling & Sunny Setup", "duration_label": "Weeks 1–6", "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Start in a warm, bright place", "do": "Sow seeds in clean seed compost and keep the pot warm and bright, following the seed packet depth.", "why": "Warmth and light help a tiny seedling get started.", "tip": "A sunny windowsill is a good indoor nursery."},
+            {"title": "Give seedlings their own space", "do": "When seedlings have their first true leaves, move each one gently into its own small pot.", "why": "Separate roots have room to grow without fighting for water.", "tip": "Ask an adult to help protect the delicate roots."},
+            {"title": "Keep the soil lightly moist", "do": "Check the compost with a finger and water gently when it starts to dry.", "why": "A seedling needs steady moisture, but soggy compost has too little air for roots.", "tip": "Water the compost, not the leaves."},
+            {"title": "Harden off before moving outside", "do": "After frost danger has passed, help the plant get used to outdoor air a little at a time over several days.", "why": "A gradual move prevents a sudden change from stressing tender leaves.", "tip": "An adult should check local weather and do the move."},
+        ],
+        "care_rules": TOMATO_CARE_RULES, "warnings": ["Tomatoes are tender and can be damaged by frost.", "Do not eat tomato leaves or stems; only eat ripe fruit from a known food plant, with an adult's help."],
+        "scan_checkpoint": {"id": "tomato_seedling_scan", "title": "Seedling Setup Scan", "when": "After the seedling has settled into its own pot.", "criteria": "Look for a sturdy green seedling, new true leaves, and compost that is moist but not waterlogged."},
+    },
+    {
+        "stage_id": "strong_stem_deep_pot", "title": "Strong Stem & Deep Pot", "duration_label": "Weeks 6–10", "min_steps": 3, "max_steps": 4,
+        "instructions": [
+            {"title": "Choose a roomy final pot", "do": "For a container tomato, use a large pot with drainage holes and fresh, fertile potting mix; check the variety label for its mature size.", "why": "A bigger root zone holds moisture more evenly and supports a larger plant.", "tip": "Many full-size tomatoes need a pot around 30–45 cm wide."},
+            {"title": "Plant the stem a little deeper", "do": "With adult help, plant deeply enough that the lowest leaves stay above the soil; remove only leaves that would be buried.", "why": "Tomato stems can make extra roots along the buried section.", "tip": "Handle the stem gently and keep leaves out of the soil."},
+            {"title": "Check sun and water", "do": "Give the plant a sunny, sheltered position and check its soil regularly so it stays evenly moist.", "why": "Warmth, light, and steady moisture support strong new growth.", "tip": "Containers can dry faster on hot, windy days."},
+        ],
+        "care_rules": TOMATO_CARE_RULES, "warnings": ["Use a pot with drainage holes; never keep the root ball sitting in a saucer of water.", "Moving large pots and planting deeply are adult-help jobs."],
+        "scan_checkpoint": {"id": "tomato_root_scan", "title": "Root & Stem Check", "when": "A week or two after the final potting.", "criteria": "Look for a steady upright stem, fresh growth, and no standing water or collapsed leaves."},
+    },
+    {
+        "stage_id": "staking_pruning_steady_water", "title": "Support, Pruning & Steady Water", "duration_label": "Leafy growth", "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Identify the tomato type", "do": "Read the plant label to see whether it is a tall cordon/indeterminate type or a compact bush/determinate type.", "why": "The two types need different support and pruning.", "tip": "If the label is missing, ask an adult before removing shoots."},
+            {"title": "Add support safely", "do": "An adult can place a sturdy cane or cage before the plant gets large and tie the main stem loosely as it grows.", "why": "Support helps keep a tall stem upright under leaves and fruit.", "tip": "Keep sharp cane ends covered and away from eyes."},
+            {"title": "Look for side shoots", "do": "Inspect the joints between leaves and the main stem. For a cordon type, an adult may pinch out small suckers; leave bush-type shoots in place.", "why": "Cordon pruning keeps one main stem, while bush tomatoes naturally branch.", "tip": "Do not prune until the variety is known."},
+            {"title": "Keep watering consistent", "do": "Check the soil often and water at its base when it begins to dry, giving enough to moisten the root zone.", "why": "Big wet-dry swings can stress the plant and developing fruit.", "tip": "Morning watering helps leaves dry sooner if they get splashed."},
+        ],
+        "care_rules": TOMATO_CARE_RULES, "warnings": ["Ask an adult before pruning or tying stems; use clean tools only with adult supervision.", "Avoid soaking foliage and avoid sudden floods after the soil has dried."],
+        "scan_checkpoint": {"id": "tomato_stem_scan", "title": "Stem & Support Scan", "when": "When the plant is growing steadily and its first flower trusses appear.", "criteria": "Check that the stem is supported, leaves have airflow, and watering is steady."},
+    },
+    {
+        "stage_id": "flowering_pollination", "title": "Flowering & Pollination", "duration_label": "First flowers", "min_steps": 3, "max_steps": 4,
+        "instructions": [
+            {"title": "Notice the yellow flowers", "do": "Look for open yellow flowers and observe whether bees or other pollinators visit outdoor plants.", "why": "A pollinated flower can begin forming a tomato fruit.", "tip": "Enjoy watching; do not pick the flowers."},
+            {"title": "Help a sheltered flower gently", "do": "If flowers are indoors or in a still greenhouse, an adult can lightly tap the support or flower truss when flowers are open.", "why": "A tiny vibration can help pollen move inside tomato flowers.", "tip": "Never shake hard enough to damage the stem."},
+            {"title": "Keep light and water steady", "do": "Keep the plant sunny and the compost evenly moist while flowers and tiny fruits form.", "why": "Stress from very dry or waterlogged soil can cause flowers to drop.", "tip": "Check the soil rather than watering by the clock."},
+        ],
+        "care_rules": TOMATO_CARE_RULES, "warnings": ["Do not use pesticides around flowers without an adult and expert guidance.", "Do not confuse a naturally fading flower with a plant emergency."],
+        "scan_checkpoint": {"id": "tomato_flower_scan", "title": "Flower & Pollination Scan", "when": "When several flowers have opened or tiny fruits begin to form.", "criteria": "Look for flowers, good leaf color, and a plant that is still supported and evenly watered."},
+    },
+    {
+        "stage_id": "fruiting_harvest", "title": "Fruiting & Harvest", "duration_label": "Ripening season", "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Watch tiny fruits grow", "do": "Look for green tomatoes forming where flowers were and keep the soil moisture even.", "why": "Steady root moisture supports fruit development.", "tip": "A dark patch at the fruit's blossom end can be a moisture-uptake problem."},
+            {"title": "Feed only as directed", "do": "Once fruits begin to swell, an adult can use a tomato feed exactly as its label says.", "why": "Fruiting plants use nutrients, but extra fertilizer is not automatically better.", "tip": "Never mix or pour plant food on your own."},
+            {"title": "Check fruit and leaves", "do": "Notice whether fruit is growing, splitting, or showing a dark sunken end; ask an adult to inspect unusual changes.", "why": "Early clues help an adult adjust watering or seek reliable advice.", "tip": "A blossom-end spot is often linked to uneven water uptake, not simply soil with no calcium."},
+            {"title": "Harvest ripe tomatoes with an adult", "do": "Pick only fully colored, ripe fruit from a plant you know is a food tomato, following an adult's instructions.", "why": "Ripe fruit is ready to enjoy while leaves and stems are not food.", "tip": "Wash fruit before eating and leave unfamiliar plants alone."},
+        ],
+        "care_rules": TOMATO_CARE_RULES, "warnings": ["Only ripe fruit from a positively identified food tomato is for eating; never eat leaves, stems, or unknown fruit.", "Ask an adult to handle feeding, pruning, and harvest."],
+        "scan_checkpoint": {"id": "tomato_harvest_scan", "title": "Fruit & Harvest Scan", "when": "When the first fruit begins to color or ripen.", "criteria": "Check fruit development, leaf health, stem support, and consistent soil moisture."},
+    },
+]
+
+ROSE_CARE_RULES = [
+    {"id": "deep_root_watering", "title": "Water the rose roots deeply", "days": 5, "instruction": "Check the soil; in dry weather water slowly at the base so moisture reaches the roots, then let the surface begin to dry."},
+    {"id": "airflow_leaf_check", "title": "Check leaves and airflow", "days": 3, "instruction": "Look on both sides of leaves for spots, powder, or insects and keep crowded growth airy. For a potted rose, turn the pot for even light."},
+    {"id": "deadheading", "title": "Look for finished blooms", "days": 4, "instruction": "With an adult, remove faded flowers with clean suitable tools if more blooms are wanted; leave hips if you want fruit for wildlife."},
+]
+
+ROSE_STAGES = [
+    {
+        "stage_id": "planting_root_settle", "title": "Planting & Root Settle", "duration_label": "First weeks", "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Choose a bright, airy place", "do": "Pick a spot with about six or more hours of sun and room for air to move around the plant.", "why": "Sun supports flowering and airflow helps leaves dry.", "tip": "Check the rose label for its final size."},
+            {"title": "Prepare rich, draining soil", "do": "Use fertile soil that holds some moisture but does not stay waterlogged; a pot needs drainage holes.", "why": "Roots need both water and oxygen.", "tip": "Ask an adult before changing garden soil or lifting a heavy pot."},
+            {"title": "Settle the roots gently", "do": "Plant at the depth recommended for that rose and firm soil gently around its roots.", "why": "Good soil contact helps roots settle into their new home.", "tip": "Different rose types and climates can have different planting details."},
+            {"title": "Give a careful first drink", "do": "Water slowly at the soil around the base so the root zone is moist, then check that extra water can drain away.", "why": "A deep first drink helps new roots connect with the surrounding soil.", "tip": "Avoid splashing the leaves late in the day."},
+        ],
+        "care_rules": ROSE_CARE_RULES, "warnings": ["Rose stems may have thorns; children should not handle stems or tools without an adult.", "Do not plant in a puddly spot or leave a pot standing in water."],
+        "scan_checkpoint": {"id": "rose_root_scan", "title": "Root Settle Scan", "when": "A few weeks after planting, once the rose is beginning to settle.", "criteria": "Look for firm stems, fresh leaves, moist but draining soil, and no severe wilting."},
+    },
+    {
+        "stage_id": "leaf_growth_airflow", "title": "Leaf Growth & Airflow", "duration_label": "New growth", "min_steps": 3, "max_steps": 4,
+        "instructions": [
+            {"title": "Look over both sides of leaves", "do": "Check a few leaves for dark spots, pale patches, powder, or tiny insects without squeezing or tearing them.", "why": "Leaf changes can be early clues about pests, disease, or growing conditions.", "tip": "Take a photo and ask an adult if you are unsure."},
+            {"title": "Make room for moving air", "do": "Notice whether stems and leaves are crowded together; ask an adult about removing only clearly dead or damaged material.", "why": "Air moving around leaves helps them dry and reduces damp, crowded conditions.", "tip": "Do not prune healthy stems by yourself."},
+            {"title": "Water near the roots", "do": "When the soil is dry, water slowly at the base rather than spraying the leaves.", "why": "Deep watering reaches roots and keeps foliage drier.", "tip": "Established outdoor roses often need extra water mainly during dry spells."},
+        ],
+        "care_rules": ROSE_CARE_RULES, "warnings": ["Avoid wetting rose leaves at night; wet foliage can favor some leaf diseases.", "Ask an adult to handle thorny stems and pruning tools."],
+        "scan_checkpoint": {"id": "rose_leaf_scan", "title": "Leaf & Airflow Scan", "when": "After a flush of new leaves has appeared.", "criteria": "Look for healthy new leaves, space between stems, and no spreading black spots or powder."},
+    },
+    {
+        "stage_id": "bud_formation_feeding", "title": "Bud Formation & Feeding", "duration_label": "Before bloom", "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Spot the first flower buds", "do": "Look for small rounded buds at the ends of healthy new shoots.", "why": "Buds are the next step in the flower's growth.", "tip": "Use your eyes, not a pinch, to check a bud."},
+            {"title": "Keep root moisture steady", "do": "Check the soil during dry or hot weather and water slowly at ground level when needed.", "why": "A steady supply of moisture supports shoots and buds.", "tip": "Do not waterlogged soil; wait if it is already damp."},
+            {"title": "Feed only with adult help", "do": "If the rose needs feeding, an adult can choose a rose fertilizer and follow the product label.", "why": "The right amount can support growth; too much can harm roots and waterways.", "tip": "Never guess the dose or handle fertilizer alone."},
+            {"title": "Watch for aphids", "do": "Look gently at tender shoot tips for clusters of small insects and tell an adult if you spot them.", "why": "Aphids can gather on soft new growth and flower buds.", "tip": "Do not spray anything yourself."},
+        ],
+        "care_rules": ROSE_CARE_RULES, "warnings": ["Fertilizer must be used by an adult exactly as labeled.", "Thorns can scratch; inspect from a safe distance and ask for help."],
+        "scan_checkpoint": {"id": "rose_bud_scan", "title": "Bud & Growth Scan", "when": "When several buds are visible but before they fully open.", "criteria": "Check that buds are firm, new growth is supported, and leaves are not heavily spotted or crowded."},
+    },
+    {
+        "stage_id": "full_bloom_deadheading", "title": "Full Bloom & Deadheading", "duration_label": "Flowering", "min_steps": 3, "max_steps": 4,
+        "instructions": [
+            {"title": "Enjoy the open flowers", "do": "Notice flower color, scent, and whether pollinators visit; leave healthy blooms in place while they are fresh.", "why": "Flowers feed pollinators and are the rose's main show.", "tip": "Observe bees from a respectful distance."},
+            {"title": "Find faded flowers", "do": "When a bloom is finished, ask an adult whether to deadhead it with clean tools or leave it to form a hip.", "why": "Removing spent flowers can encourage repeat blooms on some roses; leaving them allows hips to develop.", "tip": "Never use pruning shears on your own."},
+            {"title": "Keep leaves dry and roots watered", "do": "Water the soil when needed, preferably early enough that any accidental leaf splash can dry.", "why": "Dry foliage and steady root moisture make a helpful care combination.", "tip": "Check the weather before watering an outdoor rose."},
+        ],
+        "care_rules": ROSE_CARE_RULES, "warnings": ["Use adult help for deadheading because roses may have thorns and sharp tools.", "Do not remove every flower if you want rose hips for wildlife."],
+        "scan_checkpoint": {"id": "rose_bloom_scan", "title": "Bloom & Pollinator Scan", "when": "During the first strong flush of open flowers.", "criteria": "Look for healthy blooms, leaves with good airflow, and no large clusters of pests."},
+    },
+    {
+        "stage_id": "seasonal_rest_pruning", "title": "Seasonal Rest & Pruning", "duration_label": "After flowering / dormant season", "min_steps": 4, "max_steps": 4,
+        "instructions": [
+            {"title": "Notice the season and rose type", "do": "Check the plant label and local climate before deciding when to prune; many shrub roses are pruned in late winter, but timing varies.", "why": "Different roses flower and rest in different ways.", "tip": "Ask an adult or local horticulture expert before pruning."},
+            {"title": "Leave useful hips if you like", "do": "If the rose has colorful hips and wildlife uses them, leave some faded flowers instead of deadheading every bloom.", "why": "Hips are rose fruits and can provide food for birds.", "tip": "Look, but do not eat unknown garden berries."},
+            {"title": "Check for dead or damaged growth", "do": "Point out dead, diseased, crossing, or damaged stems to an adult who can decide what to remove.", "why": "A careful seasonal check helps keep the plant tidy and healthy.", "tip": "Thorny pruning is always an adult job."},
+            {"title": "Prepare for a new growing cycle", "do": "Keep the root area clear of fallen diseased leaves and add mulch only with adult help, without piling it against stems.", "why": "Tidying and protecting the root zone supports the next season.", "tip": "Do not compost leaves that an adult suspects are diseased."},
+        ],
+        "care_rules": ROSE_CARE_RULES, "warnings": ["Pruning timing depends on rose type and local climate.", "Thorn handling, cleanup of diseased leaves, and pruning tools require an adult."],
+        "scan_checkpoint": {"id": "rose_season_scan", "title": "Seasonal Rose Scan", "when": "At the end of a bloom cycle or before the next growing season.", "criteria": "Review the plant's leaves, stems, soil drainage, and any hips or new buds before planning care."},
+    },
+]
+
 BOTANICAL_DATABASE: dict[str, dict[str, Any]] = {
     "aloe_vera": {
-        "species_id": "aloe_vera", "species": "Aloe Vera", "category": "potted",
-        "sunlight": "4–8 hours of bright, indirect sunlight daily; a south or east windowsill is a good start.",
-        "watering": "Water deeply only when the top 2–3 cm of soil is completely dry. About every 14 days in spring/summer and every 28–30 days in fall/winter.",
-        "soil_and_pot": "A terracotta or clay pot with drainage holes and a well-draining cactus/succulent mix with sand or perlite.",
-        "temperature": "Ideal 13–27°C; protect from cold drafts and frost below 10°C.",
-        "safety_note": "Keep away from pets; Aloe can be toxic to cats and dogs if eaten.",
+        "species_id": "aloe_vera", "species": "Aloe vera", "scientific_name": "Aloe vera (L.) Burm.f.", "category": "potted",
+        "sunlight": "Bright light is best. Indoors, give roughly 4–6 hours of bright light, often bright indirect light by an east or south window; acclimate it gradually to stronger direct sun.",
+        "watering": "Let the potting mix dry fully, then water thoroughly and let it drain. Water less often in cool, low-light months; never keep the roots soggy.",
+        "soil_and_pot": "Use cactus/succulent mix or a gritty, fast-draining mix in a pot with drainage holes. A clay or terracotta pot can help the mix dry.",
+        "temperature": "Keep it warm and frost-free, around 13–27°C; protect it from cold drafts and freezing temperatures.",
+        "humidity": "Average, relatively dry indoor air is fine. Aloe does not need misting; wet leaf centers and damp air can encourage rot.",
+        "fertilizer": "Feed lightly and infrequently during active spring/summer growth with a diluted succulent fertilizer; skip feeding in winter and follow the label with an adult.",
+        "pruning_and_support": "No regular pruning is needed. Remove only fully dry outer leaves; repot or separate rooted pups with adult help when crowded.",
+        "safety_note": "Do not eat Aloe or use its sap on skin. Keep it away from pets; parts of the plant can be harmful if swallowed. Ask an adult before handling or trimming it.",
+        "symptom_guide": [
+            {"clue": "Soft, yellow, or mushy leaves/base", "cause": "Often too much water or poorly draining soil; rot is possible.", "action": "Pause watering, check drainage, and ask an adult to inspect the roots if the base is soft.", "keywords": ["mushy", "soft", "yellow", "wet"]},
+            {"clue": "Thin, wrinkled leaves", "cause": "The plant may be using stored water; dry soil can be one cause, but roots or temperature can matter too.", "action": "Check the soil first. If it is fully dry, water deeply once and let excess drain.", "keywords": ["wrinkled", "thin", "droop", "dry"]},
+            {"clue": "Brown or reddish leaf tips", "cause": "Strong sudden sun, cold, or other stress can mark leaf tips.", "action": "Move it to bright light gradually and keep it away from cold drafts.", "keywords": ["brown", "red", "tip", "sunburn"]},
+            {"clue": "White cotton-like dots", "cause": "Mealybugs may be hiding in leaf joints.", "action": "Tell an adult and isolate the plant; do not use a spray by yourself.", "keywords": ["white", "cotton", "bug", "pest"]},
+            {"clue": "Long, pale leaves leaning toward a window", "cause": "The plant may not be getting enough light.", "action": "Move it nearer a bright window gradually and rotate the pot sometimes.", "keywords": ["pale", "long", "lean", "light"]},
+        ],
+        "fun_facts": [
+            "Aloe stores water inside its thick, fleshy leaves, which is why it can wait longer between drinks than many leafy plants.",
+            "Aloe leaves grow in a rosette: new leaves appear near the center and older leaves sit farther out.",
+            "Aloe vera belongs to the Asphodelaceae family, not the cactus family, even though both are adapted to dry places.",
+            "A mature Aloe can send up a tall flower stalk with clusters of tubular flowers.",
+            "Small baby plants called offsets or pups can grow beside the parent and may be separated once rooted.",
+        ],
+        "quiz_questions": [
+            {"question": "When is Aloe Vera usually ready for a drink?", "options": ["When its mix has dried", "Every hour", "Whenever one leaf looks shiny"], "correct_index": 0, "explanation": "Aloe stores water in its leaves. Let the mix dry, then water well and let the pot drain."},
+            {"question": "What kind of pot helps Aloe roots stay safer?", "options": ["A pot with drainage holes", "A sealed jar with no hole", "A dish kept full of water"], "correct_index": 0, "explanation": "Drainage lets extra water escape, which helps prevent soggy roots."},
+            {"question": "What should you do before moving Aloe into stronger direct sun?", "options": ["Acclimate it gradually", "Move it into noon sun all at once", "Cover it with wet soil"], "correct_index": 0, "explanation": "A gradual light change helps reduce leaf scorch."},
+            {"question": "What is a little Aloe baby plant beside the parent often called?", "options": ["A pup or offset", "A sucker flower", "A root berry"], "correct_index": 0, "explanation": "Aloe can make offsets, also called pups, around its base."},
+            {"question": "Should kids taste Aloe leaves or sap?", "options": ["No; ask an adult and do not eat it", "Yes, any leaf is a snack", "Only after watering"], "correct_index": 0, "explanation": "Aloe is not a snack in this app. Keep plant parts away from mouths and ask an adult."},
+        ],
         "growth_stages": ALOE_VERA_STAGES,
+    },
+    "tomato": {
+        "species_id": "tomato", "species": "Tomato", "scientific_name": "Solanum lycopersicum L.", "category": "herb",
+        "sunlight": "Choose a warm, sunny, sheltered spot with about 6–8 hours of direct sun. Turn a container gradually if it leans toward the light.",
+        "watering": "Keep the root-zone compost evenly moist, checking often in hot weather. Water at the soil line and avoid repeated very dry-to-flooded swings.",
+        "soil_and_pot": "Use fertile, well-drained soil or potting mix. A full-size container tomato often needs a large pot around 30–45 cm wide with drainage holes.",
+        "temperature": "Tomatoes are warm-season plants. Protect them from frost and cold nights; move outdoors only when local frost danger has passed.",
+        "humidity": "Normal outdoor air with good airflow is suitable. Avoid cramped, still, persistently damp foliage; do not mist leaves as a routine.",
+        "fertilizer": "Start with fertile mix. When fruit begins to swell, an adult may use a tomato feed at the exact label rate; extra feed is not always better.",
+        "pruning_and_support": "Tall cordon types need a sturdy cane or cage and regular side-shoot checks. Compact bush types usually keep their side shoots. Identify the variety and ask an adult before pruning.",
+        "safety_note": "Do not eat tomato leaves or stems. Only eat ripe fruit from a positively identified food tomato, washed with an adult's help; never taste an unknown plant.",
+        "symptom_guide": [
+            {"clue": "Dark, sunken patch on the bottom of a tomato", "cause": "Blossom-end rot is linked to uneven water uptake and stress; it does not automatically mean the soil has no calcium.", "action": "Remove affected fruit with adult help and keep soil moisture steadier; do not add calcium blindly.", "keywords": ["blossom", "bottom", "rot", "black fruit"]},
+            {"clue": "Leaves droop on a hot afternoon", "cause": "Heat and water stress are possible, but midday droop alone does not prove the plant is dry.", "action": "Check the soil and plant again when it cools. Water at the base only if the root zone is drying.", "keywords": ["droop", "wilt", "hot", "heat"]},
+            {"clue": "Lower leaves turn yellow", "cause": "Older leaves naturally age, while soggy roots, uneven watering, or nutrient issues can also cause yellowing.", "action": "Check drainage and soil moisture; ask an adult to look for a pattern before changing fertilizer.", "keywords": ["yellow", "lower", "pale"]},
+            {"clue": "Fruit cracks after a dry spell", "cause": "A sudden change in water uptake can make fruit expand unevenly.", "action": "Keep watering more even and use mulch only with adult help; pick split fruit for an adult to inspect.", "keywords": ["crack", "split", "fruit"]},
+            {"clue": "Leaves curl or roll", "cause": "Hot, dry weather, fast growth, or pruning stress can cause leaf roll; it is not always a disease.", "action": "Check the plant's water, heat, and recent care. Ask an adult if new spots or spreading damage appear.", "keywords": ["curl", "roll", "rolled"]},
+        ],
+        "fun_facts": [
+            "A tomato is botanically a fruit because it develops from a flower and contains seeds.",
+            "Tomato flowers often pollinate themselves, and a gentle vibration can help pollen move when the air is still.",
+            "Tomatoes and potatoes are relatives in the nightshade family, Solanaceae.",
+            "A tomato stem can grow extra roots where a buried section touches moist soil.",
+            "Some tomatoes grow tall as cordons, while bush varieties stay more compact and are pruned differently.",
+        ],
+        "quiz_questions": [
+            {"question": "What helps many tomato plants make strong growth and fruit?", "options": ["A warm, sunny spot", "A dark cupboard", "Roots kept underwater"], "correct_index": 0, "explanation": "Tomatoes are warm-season plants that grow best in a bright, sunny place."},
+            {"question": "How should tomato soil usually feel during active growth?", "options": ["Evenly moist, not flooded", "Bone dry for weeks", "Like a pond all day"], "correct_index": 0, "explanation": "Steady moisture supports roots and fruit; soggy soil and big dry-wet swings can cause trouble."},
+            {"question": "Which tomato type often needs side-shoots removed?", "options": ["Tall cordon type", "Every bush type", "All tomatoes, no matter what"], "correct_index": 0, "explanation": "Cordon tomatoes are commonly trained to one stem; bush types usually keep their side-shoots."},
+            {"question": "A dark sunken mark appears on a fruit's bottom. What is a helpful first idea?", "options": ["Check for uneven watering and ask an adult", "Add lots of fertilizer right away", "Stop all watering forever"], "correct_index": 0, "explanation": "Blossom-end rot is often connected to uneven moisture uptake, not simply a lack of soil calcium."},
+            {"question": "What part of a tomato plant should never be used as a snack?", "options": ["Its leaves and stems", "A washed ripe fruit with an adult", "A seed packet"], "correct_index": 0, "explanation": "Tomato leaves and stems are not food. Only eat ripe fruit from a known food plant with adult guidance."},
+        ],
+        "growth_stages": TOMATO_STAGES,
+    },
+    "rose": {
+        "species_id": "rose", "species": "Rose", "scientific_name": "Rosa spp.", "category": "flower",
+        "sunlight": "Most roses flower best in a sunny position with about six or more hours of light and space for air to move around the leaves.",
+        "watering": "Water the root area deeply during dry weather, especially while a new rose is settling in. Let excess drain and avoid frequent shallow splashes.",
+        "soil_and_pot": "Choose fertile, moisture-retentive but well-drained soil. Container roses need a stable pot with drainage holes and room for roots.",
+        "temperature": "Rose hardiness varies by type and local climate. Follow the plant label; protect container roots during severe cold and heat stress.",
+        "humidity": "Outdoor ambient humidity is usually fine when leaves have airflow. Avoid crowded, still, damp foliage, especially overnight.",
+        "fertilizer": "Mulch and feed according to the rose type and product label. An adult should choose and apply fertilizer; too much can harm plants.",
+        "pruning_and_support": "Deadhead some repeat-flowering roses if more blooms are wanted, or leave flowers to form rose hips. Pruning season depends on rose type and climate; thorny pruning is an adult job.",
+        "safety_note": "Rose stems can have sharp thorns. Children should observe from a safe distance and ask an adult to handle pruning, fertilizer, or thorny stems.",
+        "symptom_guide": [
+            {"clue": "Round dark or purple spots, often with yellowing leaves", "cause": "Rose black spot is a fungal disease that can make leaves fall early.", "action": "Tell an adult, avoid splashing leaves, and have them remove fallen affected leaves safely.", "keywords": ["black spot", "dark spot", "purple spot", "yellow"]},
+            {"clue": "White powder on leaves or buds", "cause": "Powdery mildew is one possible cause, especially where growth is crowded.", "action": "Ask an adult to check it and improve airflow; do not spray treatments yourself.", "keywords": ["powder", "white", "mildew"]},
+            {"clue": "Tiny insects clustered on new tips; leaves feel sticky", "cause": "Aphids often gather on tender rose growth and can leave sticky honeydew.", "action": "Show an adult and avoid touching or spraying the insects yourself.", "keywords": ["aphid", "bug", "sticky", "insect"]},
+            {"clue": "Flower buds droop or fail to open", "cause": "Dry roots, heat, pests, or other stress may be involved; a photo alone cannot confirm the cause.", "action": "Check soil moisture and leaf undersides with an adult before taking action.", "keywords": ["bud", "droop", "flower", "open"]},
+            {"clue": "Leaves look pale or the plant grows weakly", "cause": "Shade, dry or waterlogged soil, or nutrition can all affect growth.", "action": "Review light and drainage first; ask an adult before feeding or moving a large plant.", "keywords": ["pale", "weak", "yellow", "light"]},
+        ],
+        "fun_facts": [
+            "Rose hips are fruits that can form after flowers are pollinated; birds may use them as food.",
+            "Roses belong to the large Rosaceae family, which also includes apples, pears, strawberries, and peaches.",
+            "Rose flowers come in many shapes, and some roses bloom once while others repeat-flower through the season.",
+            "A rose's thorns are actually prickles: they grow from the outer stem surface rather than from inside the wood.",
+            "Removing faded flowers can encourage more blooms on some repeat-flowering roses, while leaving them can allow hips to form.",
+        ],
+        "quiz_questions": [
+            {"question": "Where is the best place to aim water for a rose?", "options": ["At the soil around its roots", "Over all its leaves at night", "Into the flower center"], "correct_index": 0, "explanation": "Watering the soil reaches roots and helps keep foliage drier."},
+            {"question": "What might round black spots with yellowing leaves be?", "options": ["Rose black spot", "A new flower color", "A sign to flood the pot"], "correct_index": 0, "explanation": "Black spot is a fungal rose disease; show an adult and avoid splashing leaves."},
+            {"question": "What is deadheading?", "options": ["Removing faded blooms with adult help", "Pulling up the whole rose", "Wetting every leaf each night"], "correct_index": 0, "explanation": "Deadheading removes spent flowers on some roses and may encourage another flush of blooms."},
+            {"question": "What can form after a rose flower is pollinated?", "options": ["A rose hip", "A tomato", "A new thorn immediately"], "correct_index": 0, "explanation": "A rose hip is the fruit that can develop after a flower."},
+            {"question": "What should a child do before pruning a rose?", "options": ["Ask an adult because stems may have thorns", "Use sharp shears alone", "Pull every stem by hand"], "correct_index": 0, "explanation": "Rose thorns and pruning tools need adult supervision."},
+        ],
+        "growth_stages": ROSE_STAGES,
     },
 }
 
 
 def species_identifier(species: str) -> str:
-    normalized = re.sub(r"[^a-z0-9]+", "_", species.casefold()).strip("_")
-    if "aloe" in normalized:
+    folded = str(species or "").casefold().translate(str.maketrans({"ı": "i", "ə": "e", "ş": "s", "ç": "c", "ğ": "g", "ö": "o", "ü": "u"}))
+    normalized = re.sub(r"[^a-z0-9]+", "_", folded).strip("_")
+    words = set(normalized.split("_"))
+    if words.intersection({"aloe", "aloye"}):
         return "aloe_vera"
+    if words.intersection({"tomato", "tomatoes", "pomidor"}):
+        return "tomato"
+    if words.intersection({"rose", "roses", "qizilgul"}) or "qizil_gul" in normalized:
+        return "rose"
     return normalized or "green_plant"
 
 
@@ -323,11 +545,9 @@ def initialize_care_path(plant: dict[str, Any], database: dict[str, Any] | None 
         plant["auto_reminder_enabled"] = {}
 
 REFERENCE_PLANTS = [
-    {"id": "reference-lemon", "species": "Lemon tree", "name": "Limon Ağacı", "category": "tree"},
-    {"id": "reference-rose", "species": "Rose", "name": "Qızılgül", "category": "flower"},
-    {"id": "reference-fern", "species": "Boston fern", "name": "Paporotnik", "category": "potted"},
-    {"id": "starter-aloe", "species": "Aloe vera", "name": "Aloye", "category": "potted"},
-    {"id": "reference-palm", "species": "Palm tree", "name": "Palma", "category": "tree"},
+    {"id": "starter-aloe", "species": "Aloe vera", "name": "Aloye", "category": "potted", "species_id": "aloe_vera"},
+    {"id": "starter-tomato", "species": "Tomato", "name": "Pomidor", "category": "herb", "species_id": "tomato"},
+    {"id": "starter-rose", "species": "Rose", "name": "Qızılgül", "category": "flower", "species_id": "rose"},
 ]
 
 AZERBAIJAN_CITIES: dict[str, dict[str, Any]] = {
@@ -413,6 +633,13 @@ def clamp(value: float, low: float, high: float) -> float:
 
 def category_for_species(species: str) -> str:
     name = species.lower()
+    core_species = species_identifier(species)
+    if core_species == "tomato":
+        return "herb"
+    if core_species == "rose":
+        return "flower"
+    if core_species == "aloe_vera":
+        return "potted"
     if any(word in name for word in ("tree", "apple", "citrus", "lemon", "olive", "oak", "maple", "fig", "mango", "orange tree")):
         return "tree"
     if any(word in name for word in ("rose", "daisy", "marigold", "sunflower", "orchid", "hibiscus", "tulip", "flower")):
@@ -429,17 +656,14 @@ def default_watering_frequency_days(category: str) -> int:
 def plant_sprite_name(plant: dict[str, Any]) -> str:
     category = plant.get("category", "potted")
     species = str(plant.get("species", "")).lower()
-    name = str(plant.get("name", "")).lower()
-    if "lemon" in species or "limon" in name:
-        return "lemon_tree"
-    if "palm" in species or "palma" in name:
-        return "palm"
-    if "rose" in species or "qızılgül" in name:
+    species_id = str(plant.get("species_id") or species_identifier(f"{species} {plant.get('name', '')}"))
+    if species_id == "rose":
         return "rose"
-    if "fern" in species or "paporotnik" in name:
-        return "fern"
-    if "aloe" in species or "aloye" in name:
+    if species_id == "aloe_vera":
         return "aloe"
+    if species_id == "tomato":
+        tomato_asset = Path(__file__).resolve().parent / "assets" / "plants" / "tomato.png"
+        return "tomato" if tomato_asset.is_file() else "herb"
     if category == "tree":
         return "tree"
     if category == "flower":
@@ -448,20 +672,18 @@ def plant_sprite_name(plant: dict[str, Any]) -> str:
         return "herb"
     if "cactus" in species:
         return "aloe"
-    if "monstera" in species:
-        return "monstera"
     return "leafy"
 
 
 def sunlight_need_for(plant: dict[str, Any]) -> float:
     if plant.get("sunlight_need_hours"):
         return float(plant["sunlight_need_hours"])
-    species = str(plant.get("species", "")).lower()
-    if "fern" in species:
-        return 4.0
-    if "monstera" in species:
+    species_id = str(plant.get("species_id") or species_identifier(f"{plant.get('species', '')} {plant.get('name', '')}"))
+    if species_id == "aloe_vera":
         return 5.0
-    if "aloe" in species or "tomato" in species:
+    if species_id == "tomato":
+        return 7.0
+    if species_id == "rose":
         return 6.0
     return {"tree": 6.0, "flower": 6.0, "herb": 5.5, "potted": 5.0}.get(plant.get("category", "potted"), 5.0)
 
@@ -516,7 +738,7 @@ def reference_plant_record(definition: dict[str, str], now: datetime) -> dict[st
     plant = dict(definition)
     needed_hours = sunlight_need_for(plant)
     plant.update({
-        "species_id": species_identifier(str(plant.get("species", "Green plant"))),
+        "species_id": str(plant.get("species_id") or species_identifier(str(plant.get("species", "Green plant")))),
         "water": 48.0,
         "sun": 50.0,
         "sunlight_hours": round(needed_hours * 0.5, 1),
@@ -534,51 +756,63 @@ def reference_plant_record(definition: dict[str, str], now: datetime) -> dict[st
     return plant
 
 
-def migrate_reference_plants(plants: list[dict[str, Any]], now: datetime) -> list[dict[str, Any]]:
-    """Shape the first saved garden into the five illustrated reference plants while keeping each saved record."""
-    existing_by_name = {str(plant.get("name", "")): plant for plant in plants}
-    reference_names = {definition["name"] for definition in REFERENCE_PLANTS}
-    if reference_names.issubset(existing_by_name):
-        ordered = [existing_by_name[definition["name"]] for definition in REFERENCE_PLANTS]
-        extras = [plant for plant in plants if plant.get("name") not in reference_names]
-        return ordered + extras
+def migrate_core_three(plants: list[dict[str, Any]], now: datetime) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Keep one saved record per core species and map old IDs to stable core IDs."""
+    def saved_actions(item: dict[str, Any]) -> int:
+        try:
+            return max(0, int(item.get("care_actions", 0)))
+        except (TypeError, ValueError):
+            return 0
 
-    available = list(plants)
-    assigned: dict[str, dict[str, Any]] = {}
+    grouped: dict[str, list[dict[str, Any]]] = {key: [] for key in BOTANICAL_DATABASE}
+    for original in plants:
+        if not isinstance(original, dict):
+            continue
+        species_id = str(original.get("species_id") or "")
+        if species_id not in grouped:
+            species_id = species_identifier(f"{original.get('species', '')} {original.get('name', '')}")
+        if species_id in grouped:
+            grouped[species_id].append(dict(original))
 
-    def take(predicate: Any) -> dict[str, Any] | None:
-        for index, plant in enumerate(available):
-            if predicate(plant):
-                return available.pop(index)
-        return None
-
-    assigned["aloe"] = take(lambda plant: "aloe" in str(plant.get("species", "")).lower())
-    assigned["rose"] = take(lambda plant: "rose" in str(plant.get("species", "")).lower())
-    assigned["lemon"] = take(lambda plant: any(word in str(plant.get("species", "")).lower() for word in ("lemon", "citrus")))
-    for key in ("rose", "lemon"):
-        if assigned[key] is None and available:
-            assigned[key] = available.pop(0)
-
-    result: list[dict[str, Any]] = []
+    migrated: list[dict[str, Any]] = []
+    id_remap: dict[str, str] = {}
     for definition in REFERENCE_PLANTS:
-        key = {"reference-lemon": "lemon", "reference-rose": "rose", "starter-aloe": "aloe"}.get(definition["id"])
-        saved = assigned.get(key) if key else None
-        if saved is None:
-            saved = reference_plant_record(definition, now)
-        else:
-            old_sun = clamp(float(saved.get("sun", 50)), 0, 100)
-            needed_hours = sunlight_need_for(definition)
+        species_id = str(definition["species_id"])
+        matches = grouped[species_id]
+        matches.sort(key=lambda item: (str(item.get("id")) == definition["id"], saved_actions(item)), reverse=True)
+        if matches:
+            saved = matches[0]
+            target_id = str(definition["id"])
+            for item in matches:
+                old_id = str(item.get("id") or "")
+                if old_id:
+                    id_remap[old_id] = target_id
+            if len(matches) > 1:
+                combined_log = [entry for item in matches for entry in (item.get("care_log") if isinstance(item.get("care_log"), list) else []) if isinstance(entry, dict)]
+                combined_journal = [entry for item in matches for entry in (item.get("journal") if isinstance(item.get("journal"), list) else []) if isinstance(entry, dict)]
+                saved["care_log"] = sorted(combined_log, key=lambda item: str(item.get("time", "")), reverse=True)[:40]
+                saved["journal"] = sorted(combined_journal, key=lambda item: str(item.get("time", "")), reverse=True)[:60]
+                saved["care_actions"] = max(saved_actions(item) for item in matches)
             saved.update({
+                "id": target_id,
                 "species": definition["species"],
-                "species_id": species_identifier(definition["species"]),
+                "species_id": species_id,
                 "name": definition["name"],
                 "category": definition["category"],
-                "sunlight_need_hours": needed_hours,
-                "sunlight_hours": round(needed_hours * old_sun / 100, 1),
             })
-        result.append(saved)
-    result.extend(available)
-    return result
+            needed_hours = sunlight_need_for(definition)
+            try:
+                old_sun = clamp(float(saved.get("sun", 50)), 0, 100)
+            except (TypeError, ValueError):
+                old_sun = 50.0
+            saved["sunlight_need_hours"] = needed_hours
+            saved["sunlight_hours"] = round(needed_hours * old_sun / 100, 1)
+            migrated.append(saved)
+        else:
+            created = reference_plant_record(definition, now)
+            migrated.append(created)
+            id_remap[str(definition["id"])] = str(definition["id"])
+    return migrated, id_remap
 
 
 def weather_description(code: int | None) -> tuple[str, str]:
@@ -672,7 +906,8 @@ def create_default_data(now: datetime) -> dict[str, Any]:
         ensure_species_profile(species_database, plant)
         initialize_care_path(plant, species_database)
     return {
-        "version": 8,
+        "version": 9,
+        "core_three_v1": True,
         "reference_garden_v1": True,
         "xp": 140,
         "streak": 3,
@@ -685,6 +920,7 @@ def create_default_data(now: datetime) -> dict[str, Any]:
         "plants": plants,
         "species_database": species_database,
         "selected_plant_id": "starter-aloe",
+        "reminder_filter_id": "starter-aloe",
         "daily_quests": {quest["id"]: False for quest in QUESTS},
         "discovered_plants": [],
         "plant_cards": [],
@@ -701,7 +937,7 @@ def create_default_data(now: datetime) -> dict[str, Any]:
 
 
 class GardenStore:
-    """Atomic JSON persistence with a migration from the older companion schema."""
+    """Atomic JSON persistence with forward-only garden migrations."""
 
     def __init__(self) -> None:
         data_dir = Path(os.environ.get("FLET_APP_STORAGE_DATA", Path(__file__).resolve().parent))
@@ -722,18 +958,18 @@ class GardenStore:
             now = local_now()
             base = create_default_data(now)
             base.update(loaded)
-            saved_species = loaded.get("species_database")
             species_database = json.loads(json.dumps(BOTANICAL_DATABASE))
-            if isinstance(saved_species, dict):
-                for species_key, profile in saved_species.items():
-                    if isinstance(profile, dict) and isinstance(profile.get("growth_stages"), list):
-                        species_database[str(species_key)] = profile
             base["species_database"] = species_database
             if not isinstance(base.get("plants"), list) or not base["plants"]:
                 base["plants"] = create_default_data(now)["plants"]
+            core_migration = not bool(loaded.get("core_three_v1"))
+            id_remap: dict[str, str] = {}
+            source_plants = list(base["plants"])
+            if core_migration:
+                source_plants, id_remap = migrate_core_three(source_plants, now)
             legacy_stamp = str(loaded.get("last_simulated_at") or loaded.get("last_environment_at") or now.isoformat())
             normalized_plants: list[dict[str, Any]] = []
-            for index, original in enumerate(base["plants"]):
+            for index, original in enumerate(source_plants):
                 if not isinstance(original, dict):
                     continue
                 plant = dict(original)
@@ -772,18 +1008,26 @@ class GardenStore:
                 normalized_plants.append(plant)
             if not normalized_plants:
                 normalized_plants = create_default_data(now)["plants"]
-            if not loaded.get("reference_garden_v1"):
-                normalized_plants = migrate_reference_plants(normalized_plants, now)
             for plant in normalized_plants:
-                plant["species_id"] = species_identifier(str(plant.get("species", "Green plant")))
+                plant["species_id"] = species_identifier(f"{plant.get('species', 'Green plant')} {plant.get('name', '')}")
                 ensure_species_profile(base["species_database"], plant)
                 initialize_care_path(plant, base["species_database"])
             base["reference_garden_v1"] = True
+            base["core_three_v1"] = True
             base["plants"] = normalized_plants
             valid_ids = {plant["id"] for plant in normalized_plants}
-            base["selected_plant_id"] = loaded.get("selected_plant_id") or loaded.get("active_plant_id")
+            saved_selected = loaded.get("selected_plant_id") or loaded.get("active_plant_id")
+            if saved_selected is not None:
+                saved_selected = id_remap.get(str(saved_selected), str(saved_selected))
+            base["selected_plant_id"] = saved_selected
             if base["selected_plant_id"] not in valid_ids:
-                base["selected_plant_id"] = normalized_plants[0]["id"]
+                base["selected_plant_id"] = next((plant["id"] for plant in normalized_plants if plant.get("species_id") == "aloe_vera"), normalized_plants[0]["id"])
+            saved_filter = str(loaded.get("reminder_filter_id") or base["selected_plant_id"])
+            if saved_filter != "all":
+                saved_filter = id_remap.get(saved_filter, saved_filter)
+                if saved_filter not in valid_ids:
+                    saved_filter = str(base["selected_plant_id"])
+            base["reminder_filter_id"] = saved_filter
             if not isinstance(base.get("reminders"), list):
                 base["reminders"] = []
             normalized_reminders = []
@@ -800,8 +1044,10 @@ class GardenStore:
                 reminder.setdefault("enabled", True)
                 reminder.setdefault("created", now.date().isoformat())
                 reminder.setdefault("last_done", "")
-                if reminder.get("plant_id") is not None and str(reminder["plant_id"]) not in valid_plant_ids:
-                    reminder.pop("plant_id", None)
+                if reminder.get("plant_id") is not None:
+                    reminder["plant_id"] = id_remap.get(str(reminder["plant_id"]), str(reminder["plant_id"]))
+                    if reminder["plant_id"] not in valid_plant_ids:
+                        reminder.pop("plant_id", None)
                 reminder["id"] = str(reminder["id"])
                 reminder["title"] = str(reminder["title"])[:80]
                 reminder["time"] = str(reminder.get("time") or "09:00")
@@ -882,8 +1128,10 @@ class GardenStore:
                 base.pop(key, None)
             base.pop("last_environment_at", None)
             base.pop("seed_chests", None)
-            base["version"] = 7
+            base["version"] = 9
             self.data = base
+            if core_migration or int(loaded.get("version", 0) or 0) < 9:
+                self.save()
             return base
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             try:
@@ -919,6 +1167,9 @@ def app_button(
     expand: bool = False,
     disabled: bool = False,
 ) -> ft.Button:
+    button_bgcolor = "#DCE6DA" if disabled else bgcolor
+    button_color = "#8A9B8D" if disabled else color
+
     def hover(e: Any) -> None:
         e.control.scale = 1.035 if e.data == "true" and not disabled else 1.0
         e.control.update()
@@ -928,11 +1179,11 @@ def app_button(
         icon=icon,
         on_click=on_click,
         on_hover=hover,
-        bgcolor=bgcolor,
-        color=color,
+        bgcolor=button_bgcolor,
+        color=button_color,
         expand=expand,
         disabled=disabled,
-        elevation=1 if bgcolor == GREEN else 0,
+        elevation=0 if disabled else 1 if bgcolor == GREEN else 0,
         animate_scale=ft.Animation(180, ft.AnimationCurve.EASE_OUT_BACK),
         style=ft.ButtonStyle(
             shape=ft.RoundedRectangleBorder(radius=16),
@@ -1043,8 +1294,8 @@ def main(page: ft.Page) -> None:
     data["weather_location"] = resolve_saved_city(data.get("weather_location"))
     current_tab = 0
     active_plant_id: str | None = None
-    reminder_filter_id = str(data.get("selected_plant_id", "all"))
-    selected_sample = "monstera"
+    reminder_filter_id = str(data.get("reminder_filter_id") or data.get("selected_plant_id", "all"))
+    selected_sample = "aloe_vera"
     selected_image: bytes | None = None
     selected_image_name = ""
     scan_result: dict[str, str] | None = data.get("last_scan")
@@ -1268,6 +1519,8 @@ def main(page: ft.Page) -> None:
         add_badge("quest_champion", all(data["daily_quests"].get(quest["id"]) for quest in QUESTS))
         add_badge("five_plants_collected", len(data.get("discovered_plants", [])) >= 5)
         add_badge("aloe_master", any(plant.get("species_id") == "aloe_vera" and plant.get("care_path_complete") for plant in data.get("plants", [])))
+        add_badge("tomato_master", any(plant.get("species_id") == "tomato" and plant.get("care_path_complete") for plant in data.get("plants", [])))
+        add_badge("rose_master", any(plant.get("species_id") == "rose" and plant.get("care_path_complete") for plant in data.get("plants", [])))
         return newly_unlocked
 
     def record_care_day() -> tuple[bool, str]:
@@ -1657,6 +1910,7 @@ def main(page: ft.Page) -> None:
         mood, mood_icon, _ = plant_mood(plant)
         actions = int(plant.get("care_actions", 0))
         stage, stage_icon = ("Sprout", "🌱") if actions < 3 else ("Growing", "🌿") if actions < 10 else ("Blooming", "🌼")
+        mood_stage_label = mood if mood.casefold() == stage.casefold() else f"{mood} · {stage}"
 
         def visit(e: Any) -> None:
             open_plant(plant["id"])
@@ -1699,7 +1953,7 @@ def main(page: ft.Page) -> None:
                     ]),
                 ),
                 text(("🏷️ " if "leaf_tags" in data.get("garden_decor", []) else "") + plant.get("name", plant.get("species", "Bitki")), 11, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
-                text(f"{mood} · {stage}", 9, GREEN if mood == "Thriving" else ORANGE, True, max_lines=1, text_align=ft.TextAlign.CENTER),
+                text(mood_stage_label, 9, GREEN if mood == "Thriving" else ORANGE, True, max_lines=1, text_align=ft.TextAlign.CENTER),
             ], spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         )
 
@@ -1860,7 +2114,7 @@ def main(page: ft.Page) -> None:
         plant_rows = max(1, math.ceil(len(plants) / columns))
         row_gap = 202
         first_plant_top = 150
-        yard_height = first_plant_top + (plant_rows - 1) * row_gap + tile_height + 20
+        yard_height = first_plant_top + (plant_rows - 1) * row_gap + tile_height + 44
         vertical_offsets = (-20, 12, 27, -8, 18, -14, 0)
         positioned_plants: list[ft.Control] = []
         cell_width = scene_width / columns
@@ -1871,6 +2125,8 @@ def main(page: ft.Page) -> None:
             left = clamp(center_x - tile_width / 2, 8, scene_width - tile_width - 8)
             top = first_plant_top + row * row_gap + vertical_offsets[index % len(vertical_offsets)]
             positioned_plants.append(ft.Container(left=left, top=top, content=tile))
+        if positioned_plants:
+            yard_height = max(yard_height, max(float(item.top or 0) + tile_height + 44 for item in positioned_plants))
         weather = get_weather()
         forecast_label = str(weather.get("condition") or "Forecast garden")
         current_code = weather.get("weather_code")
@@ -1990,17 +2246,16 @@ def main(page: ft.Page) -> None:
         yard_extras: list[ft.Control] = []
         if "butterflies" in decor:
             yard_extras.extend([
-                ft.Container(left=20, top=197, content=text("🦋", 18), animate_offset=ft.Animation(1300, ft.AnimationCurve.EASE_IN_OUT), offset=(0.05, -0.06)),
-                ft.Container(right=36, top=267, content=text("🦋", 16), animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT), offset=(-0.04, 0.03)),
+                ft.Container(left=18, top=91, content=text("🦋", 18), animate_offset=ft.Animation(1300, ft.AnimationCurve.EASE_IN_OUT), offset=(0.05, -0.06)),
+                ft.Container(right=32, top=103, content=text("🦋", 16), animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT), offset=(-0.04, 0.03)),
             ])
         if "lanterns" in decor:
             yard_extras.extend([
-                ft.Container(left=9, bottom=17, content=text("🏮", 19)),
-                ft.Container(right=12, bottom=18, content=text("🏮", 19)),
+                ft.Container(left=9, bottom=8, content=text("🏮", 19)),
+                ft.Container(right=12, bottom=8, content=text("🏮", 19)),
             ])
         preview_toggle = ft.Dropdown(
             value=garden_preview_mode,
-            label="Preview",
             options=[
                 ft.DropdownOption(key="auto", text="Auto"),
                 ft.DropdownOption(key="dawn", text="Dawn"),
@@ -2014,8 +2269,8 @@ def main(page: ft.Page) -> None:
                 ft.DropdownOption(key="clear", text="Sunny"),
             ],
             on_select=change_garden_preview,
-            width=118,
-            height=45,
+            width=100,
+            height=34,
             dense=True,
             text_size=10,
             filled=True,
@@ -2023,7 +2278,7 @@ def main(page: ft.Page) -> None:
             border=ft.OutlineInputBorder(side=ft.BorderSide(color="#FFFFFFB8")),
             menu_height=310,
             menu_width=140,
-            content_padding=ft.Padding.symmetric(horizontal=8, vertical=5),
+            content_padding=ft.Padding.symmetric(horizontal=8, vertical=2),
             tooltip="Preview Weather / Time",
         )
         yard = ft.Container(
@@ -2056,7 +2311,7 @@ def main(page: ft.Page) -> None:
                 *rain_ripples,
                 lightning_flash,
                 *yard_extras,
-                ft.Container(right=8, top=7, width=118, height=45, content=preview_toggle),
+                ft.Container(right=8, top=12, width=102, height=36, bgcolor="#F5FFFFFF", border=ft.Border.all(1, "#FFFFFFB8"), border_radius=14, padding=ft.Padding.symmetric(horizontal=2, vertical=1), content=preview_toggle),
                 *positioned_plants,
             ]),
         )
@@ -2185,13 +2440,25 @@ def main(page: ft.Page) -> None:
     def plant_quiz_card(plant: dict[str, Any]) -> ft.Control:
         today = clock_now().date().isoformat()
         answered = plant.get("quiz_date") == today and bool(plant.get("quiz_answered"))
+        species_id = str(plant.get("species_id") or species_identifier(str(plant.get("species", ""))))
+        profile = data.get("species_database", {}).get(species_id, {})
+        questions = profile.get("quiz_questions", []) if isinstance(profile, dict) else []
+        if not questions:
+            questions = BOTANICAL_DATABASE["aloe_vera"]["quiz_questions"]
+        question_index = clock_now().date().toordinal() % len(questions)
+        question = questions[question_index]
 
-        def answer(is_correct: bool) -> None:
+        def answer(option_index: int) -> None:
             if plant.get("quiz_date") == today and plant.get("quiz_answered"):
                 return
+            correct_index = int(question.get("correct_index", 0))
+            is_correct = option_index == correct_index
+            explanation = str(question.get("explanation", "Every plant has its own care clues."))
+            correct_answer = str(question.get("options", ["The first choice"])[correct_index])
             plant["quiz_date"] = today
             plant["quiz_answered"] = True
-            append_care_log(plant, "Plant quiz", "Answered a daily plant-care question")
+            plant["quiz_feedback"] = ("Correct! " if is_correct else f"The answer was: {correct_answer}. ") + explanation
+            append_care_log(plant, "Plant quiz", f"Answered today's {plant.get('species', 'plant')} quiz: {'correct' if is_correct else 'learned'}")
             if is_correct:
                 new_day, streak_message = record_care_day()
                 award_xp(10 + (25 if new_day else 0))
@@ -2199,25 +2466,71 @@ def main(page: ft.Page) -> None:
                 if streak_message:
                     show_snack("Correct! +10 XP. " + streak_message)
                 else:
-                    show_snack("Correct! +10 bonus Care Points! 🌟")
+                    show_snack("Correct! +10 Care Points! 🌟")
             else:
-                show_snack("Good try! The top of the soil is a handy clue. 🌿", color="#496A80")
+                show_snack("Good try! Here's a plant clue to remember. 🌿", color="#496A80")
             store.save()
             refresh()
 
         content: list[ft.Control] = [
-            text("Tiny plant quiz · 1 question", 14, DEEP_GREEN, True),
-            text("When is a good time to check whether this plant needs water?", 12, INK),
+            text(f"Tiny {plant.get('species', 'plant')} quiz · 1 question", 14, DEEP_GREEN, True),
+            text(str(question.get("question", "Which care clue is useful for this plant?")), 12, INK),
         ]
         if answered:
-            content.append(text("Today's quiz is complete. Come back tomorrow for another little challenge!", 11, GREEN, True))
+            content.append(text(str(plant.get("quiz_feedback", "Today's quiz is complete. Come back tomorrow for another little challenge!")), 11, GREEN, True, max_lines=5))
         else:
-            content.extend([
-                app_button("When the top soil feels dry", lambda e: answer(True), bgcolor="#E8F1E3", color=DEEP_GREEN, expand=True),
-                app_button("Every hour, just in case", lambda e: answer(False), bgcolor="#F5F7F2", color=INK, expand=True),
-                app_button("Only at midnight", lambda e: answer(False), bgcolor="#F5F7F2", color=INK, expand=True),
-            ])
+            options = question.get("options", [])
+            for index, option in enumerate(options):
+                content.append(app_button(str(option), lambda e, answer_index=index: answer(answer_index), bgcolor="#E8F1E3" if index == 0 else "#F5F7F2", color=DEEP_GREEN if index == 0 else INK, expand=True))
         return panel(ft.Column(content, spacing=7), bgcolor="#FFF8E8", padding=12)
+
+    def botanical_care_guide(plant: dict[str, Any]) -> ft.Control:
+        species_id = str(plant.get("species_id") or species_identifier(str(plant.get("species", ""))))
+        profile = data.get("species_database", {}).get(species_id, {})
+        if not isinstance(profile, dict) or not profile.get("scientific_name"):
+            return panel(ft.Column([
+                text("Botanical Care Guide · Bitki Bələdçisi", 15, DEEP_GREEN, True),
+                text("This plant is not one of the three detailed Greeny Lab guides yet. Ask an adult to check a trusted plant-care source.", 11, MUTED),
+            ], spacing=5), bgcolor=WHITE, padding=12)
+
+        def info_row(label: str, key: str) -> ft.Control:
+            return ft.Row([
+                text(label, 10, GREEN, True, width=84),
+                text(str(profile.get(key, "Ask an adult to check this plant's needs.")), 11, INK, expand=True, max_lines=5),
+            ], spacing=7, vertical_alignment=ft.CrossAxisAlignment.START)
+
+        symptoms = profile.get("symptom_guide", [])
+        symptom_controls: list[ft.Control] = []
+        for item in symptoms:
+            symptom_controls.append(ft.Container(
+                content=ft.Column([
+                    text("🔎 " + str(item.get("clue", "Leaf clue")), 11, DEEP_GREEN, True),
+                    text("Possible cause: " + str(item.get("cause", "Several things can cause this clue.")), 10, INK),
+                    text("Safe next step: " + str(item.get("action", "Ask an adult to take a closer look.")), 10, MUTED),
+                ], spacing=2),
+                padding=ft.Padding.symmetric(horizontal=8, vertical=6),
+                bgcolor="#F7FAF5", border_radius=12,
+            ))
+        facts = profile.get("fun_facts", [])
+        fact = str(facts[clock_now().date().toordinal() % len(facts)]) if facts else "Plants have fascinating ways to grow."
+        daily_care = ft.Column([
+            info_row("Sunlight", "sunlight"), info_row("Water", "watering"), info_row("Soil & pot", "soil_and_pot"),
+            info_row("Temperature", "temperature"), info_row("Humidity", "humidity"), info_row("Fertilizer", "fertilizer"),
+            info_row("Pruning", "pruning_and_support"),
+        ], spacing=7)
+        symptom_guide = ft.Column(symptom_controls, spacing=5) if symptom_controls else text("No symptom clues have been added yet.", 11, MUTED)
+        safety_and_fact = ft.Column([
+            text("Safety note", 11, DEEP_GREEN, True), text(str(profile.get("safety_note", "Ask an adult before tasting or treating any plant.")), 11, INK),
+            ft.Container(height=1, bgcolor="#E5EEE4"),
+            text("🌱 Today's botanical fact", 11, DEEP_GREEN, True), text(fact, 11, INK),
+        ], spacing=5)
+        return panel(ft.Column([
+            ft.Row([ft.Icon(ft.Icons.SPA_OUTLINED, color=GREEN, size=20), text("Botanical Care Guide · Bitki Bələdçisi", 14, DEEP_GREEN, True, expand=True)], spacing=7),
+            text(str(profile.get("scientific_name", "Botanical name unavailable")), 11, MUTED, italic=True),
+            ft.ExpansionTile(title=text("Care needs", 12, DEEP_GREEN, True), controls=[daily_care], collapsed_bgcolor=WHITE, bgcolor="#F9FBF9", tile_padding=ft.Padding.symmetric(horizontal=8, vertical=0), controls_padding=ft.Padding.all(8), maintain_state=True),
+            ft.ExpansionTile(title=text("Leaf & symptom clues", 12, DEEP_GREEN, True), subtitle=text(f"{len(symptom_controls)} clues · ask an adult if unsure", 10, MUTED), controls=[symptom_guide], collapsed_bgcolor=WHITE, bgcolor="#F9FBF9", tile_padding=ft.Padding.symmetric(horizontal=8, vertical=0), controls_padding=ft.Padding.all(8), maintain_state=True),
+            ft.ExpansionTile(title=text("Safety & fun fact", 12, DEEP_GREEN, True), controls=[safety_and_fact], collapsed_bgcolor=WHITE, bgcolor="#F9FBF9", tile_padding=ft.Padding.symmetric(horizontal=8, vertical=0), controls_padding=ft.Padding.all(8), maintain_state=True),
+        ], spacing=4), bgcolor=WHITE, padding=10)
 
     def watering_screen(plant: dict[str, Any]) -> ft.Control:
         plant_id = str(plant["id"])
@@ -2249,6 +2562,7 @@ def main(page: ft.Page) -> None:
                              content=plant_sprite(plant, 142, 158)),
             ]),
         )
+        watering_targets[plant_id] = drop_zone
         water_drops = ft.Container(
             left=77, top=82, width=24, height=58,
             opacity=0, offset=(0, -0.12),
@@ -2305,12 +2619,15 @@ def main(page: ft.Page) -> None:
                 gesture_area,
             ], spacing=16, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             feedback,
-            text(
+            ft.Container(
+                padding=ft.Padding.only(bottom=8),
+                content=text(
                 "I've had enough water today \u2014 too much can hurt my roots!" if water_warning
                 else f"Hold and pour over {plant.get('name', 'your plant')} \u00b7 {unit} for this plant.",
                 10, RED if water_warning else MUTED, text_align=ft.TextAlign.CENTER, max_lines=2,
+                ),
             ),
-        ], spacing=9, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), bgcolor=WHITE, padding=13)
+        ], spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), bgcolor=WHITE, padding=13)
 
     def update_hydration_display(plant: dict[str, Any], feedback_value: str | None = None) -> None:
         plant_id = str(plant["id"])
@@ -2508,12 +2825,12 @@ def main(page: ft.Page) -> None:
         reaction_sparkles[plant["id"]] = sparkle_node
         watering_splashes[plant["id"]] = water_splash
         sprite_controls: list[ft.Control] = [motion_node, water_splash, sparkle_node, bubble_node]
+        profile_header = ft.Row([
+            app_button("×", lambda e: close_plant_overlay(), bgcolor="#EAF3E4", color=DEEP_GREEN),
+            text("BITKİ PROFİLİ", 10, GREEN, True),
+            app_button("Bağa qayıt", lambda e: navigate_to(0), icon=ft.Icons.ARROW_BACK_ROUNDED, bgcolor="#FFF0DA", color="#89521D"),
+        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         controls: list[ft.Control] = [
-            ft.Row([
-                app_button("×", lambda e: close_plant_overlay(), bgcolor="#EAF3E4", color=DEEP_GREEN),
-                text("BITKİ PROFİLİ", 10, GREEN, True),
-                app_button("Bağa qayıt", lambda e: navigate_to(0), icon=ft.Icons.ARROW_BACK_ROUNDED, bgcolor="#FFF0DA", color="#89521D"),
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Container(
                 alignment=ft.Alignment.CENTER,
                 height=205,
@@ -2543,6 +2860,7 @@ def main(page: ft.Page) -> None:
                 text(f"{min(hours, need_hours):.1f} / {need_hours:g} saatlıq gündəlik ehtiyac", 12, MUTED),
                 text(sunlight_note, 11, "#698075", max_lines=3),
             ], spacing=8), bgcolor="#FFF9E8", padding=13),
+            botanical_care_guide(plant),
             care_path_view(plant),
             ft.Row([
                 app_button("✏️ Adını dəyiş", lambda e, pid=plant["id"]: rename_plant(pid), bgcolor="#EEF6E7", color=DEEP_GREEN, expand=True),
@@ -2552,7 +2870,8 @@ def main(page: ft.Page) -> None:
             plant_quiz_card(plant),
             care_log_panel(plant),
         ]
-        return ft.Column(controls, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        body = ft.Column(controls, spacing=10, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        return ft.Column([profile_header, body], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
     def care_path_view(plant: dict[str, Any]) -> ft.Control:
         """Build one saved, plant-specific care path for the open profile only."""
@@ -2570,7 +2889,8 @@ def main(page: ft.Page) -> None:
         icons = [ft.Icons.WATER_DROP_OUTLINED, ft.Icons.WB_SUNNY_OUTLINED, ft.Icons.SPA_OUTLINED, ft.Icons.COMPOST_OUTLINED]
         gate_top = start_y + step_count * spacing - 2
         gate_height = 140
-        path_height = gate_top + gate_height + 10
+        show_locked_preview = stage < len(stages) - 1 and not plant.get("care_path_complete")
+        path_height = gate_top + gate_height + (spacing * 2 + 62 if show_locked_preview else 10)
         path_controls: list[ft.Control] = []
 
         for index in range(step_count + 1):
@@ -2616,16 +2936,32 @@ def main(page: ft.Page) -> None:
                 ink=True,
                 on_click=lambda e, pid=plant_id, step=index: open_growth_step(pid, step),
             ))
-
-        for index in range(2):
-            left = centers[(step_count + index) % len(centers)] - 21
-            top = start_y + (step_count + index) * spacing
+            label_left = left + 47 if index % 2 == 0 or centers[index % len(centers)] <= 142 else left - 82
             path_controls.append(ft.Container(
-                left=left, top=top, width=42, height=42,
-                alignment=ft.Alignment.CENTER,
-                bgcolor="#F1F4EF", border=ft.Border.all(2, "#E1E8DE"), border_radius=24,
-                content=ft.Icon(ft.Icons.LOCK_OUTLINE, size=17, color="#AAB5A7"),
+                left=label_left,
+                top=top + 11,
+                width=78,
+                height=20,
+                alignment=ft.Alignment.CENTER_LEFT if label_left > left else ft.Alignment.CENTER_RIGHT,
+                content=text(
+                    str(instructions[index].get("title", f"Step {index + 1}")) if index < len(instructions) else f"Step {index + 1}",
+                    9, DEEP_GREEN if complete or current else MUTED, complete or current,
+                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
+                ),
             ))
+
+        if show_locked_preview:
+            preview_start_y = gate_top + gate_height + 12
+            for index in range(2):
+                left = centers[(step_count + index) % len(centers)] - 21
+                top = preview_start_y + index * spacing
+                path_controls.append(ft.Container(
+                    left=left, top=top, width=42, height=42,
+                    alignment=ft.Alignment.CENTER,
+                    bgcolor="#F1F4EF", border=ft.Border.all(2, "#E1E8DE"), border_radius=24,
+                    content=ft.Icon(ft.Icons.LOCK_OUTLINE, size=17, color="#AAB5A7"),
+                    tooltip="Complete the AI Scan checkpoint to unlock this preview.",
+                ))
 
         checkpoint_ready = progress >= step_count
         path_complete = bool(plant.get("care_path_complete"))
@@ -2636,11 +2972,11 @@ def main(page: ft.Page) -> None:
             ], alignment=ft.MainAxisAlignment.CENTER, spacing=0, height=23),
             text(str(stage_data.get("scan_checkpoint", {}).get("title", "AI Scan checkpoint")), 12, DEEP_GREEN, True, text_align=ft.TextAlign.CENTER),
             text(
-                "Aloe Mastery unlocked! 🌟" if path_complete else "Ready to check this plant's growth!" if checkpoint_ready else f"{left_to_checkpoint} care step{'s' if left_to_checkpoint != 1 else ''} to go",
+                f"{plant.get('name', 'Plant')} mastery unlocked! 🌟" if path_complete else "Ready to check this plant's growth!" if checkpoint_ready else f"{left_to_checkpoint} care step{'s' if left_to_checkpoint != 1 else ''} to go",
                 10, GREEN if checkpoint_ready or path_complete else MUTED, checkpoint_ready or path_complete, text_align=ft.TextAlign.CENTER,
             ),
             app_button(
-                "Aloe Mastery ✓" if path_complete else "AI Scan · clear clouds" if checkpoint_ready else "AI Scan checkpoint",
+                "Plant Mastery ✓" if path_complete else "AI Scan · clear clouds" if checkpoint_ready else "AI Scan checkpoint",
                 lambda e, pid=plant_id: open_scan_checkpoint(pid),
                 icon=ft.Icons.IMAGE_SEARCH_ROUNDED,
                 bgcolor=GREEN if checkpoint_ready else "#E7EEE4",
@@ -2671,12 +3007,21 @@ def main(page: ft.Page) -> None:
             content=ft.Stack(width=284, height=path_height, controls=path_controls),
         )
         path_view_nodes[plant_id] = path
+        helper = (
+            "Every growth stage is complete. Your plant's journey is ready to celebrate!"
+            if path_complete else
+            "All steps done! Run the AI Scan below to unlock the next stage."
+            if checkpoint_ready else
+            "Tap the glowing step to see what to do next."
+        )
+        stage_progress = 1.0 if path_complete else clamp((stage + progress / max(1, step_count)) / max(1, len(stages)), 0, 1)
         return ft.Column([
             ft.Column([
-                text(f"Stage {stage + 1}: {stage_data.get('title', 'Growing')}", 12, DEEP_GREEN, True, max_lines=2),
+                text(f"Stage {stage + 1} of {len(stages)}: {stage_data.get('title', 'Growing')}", 12, DEEP_GREEN, True, max_lines=2),
                 ft.Row([text(str(stage_data.get("duration_label", "")), 10, MUTED), text(f"{progress}/{step_count} steps", 11, GREEN, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                ft.ProgressBar(value=stage_progress, color=GREEN, bgcolor="#E7EEE3", bar_height=6, border_radius=6),
             ], spacing=2),
-            text("Tap the glowing step to see what to do next.", 10, MUTED),
+            text(helper, 10, GREEN if checkpoint_ready or path_complete else MUTED, checkpoint_ready or path_complete, max_lines=2),
             ft.Container(alignment=ft.Alignment.CENTER, content=path),
         ], spacing=5)
 
@@ -2702,16 +3047,23 @@ def main(page: ft.Page) -> None:
             modal=True,
             title=text(str(instruction.get("title", "Care step")), 19, DEEP_GREEN, True),
             content=ft.Column([
-                text(f"{stage_data.get('title', 'Growth stage')} · Step {step_index + 1}", 11, GREEN, True),
+                text(f"Stage {stage_index + 1} of {len(stages)} · Step {step_index + 1}", 11, GREEN, True),
                 panel(ft.Column([
                     text("What to do", 12, DEEP_GREEN, True), text(str(instruction.get("do", "Care for your plant gently.")), 13, INK),
                     text("Why it helps", 12, DEEP_GREEN, True), text(str(instruction.get("why", "Small care steps support healthy growth.")), 13, INK),
                 ], spacing=4), bgcolor="#F7FAF5", padding=11),
                 panel(ft.Row([ft.Icon(ft.Icons.TIPS_AND_UPDATES_OUTLINED, color="#A87912", size=18), text(tip, 12, "#775B1B", expand=True)], spacing=7), bgcolor="#FFF8E1", padding=10),
                 text("This step is already complete." if completed else "Complete the highlighted step to open the next node." if active else "This step opens after the earlier steps are finished.", 11, GREEN if completed else MUTED),
-            ], tight=True, spacing=9, width=340, scroll=ft.ScrollMode.AUTO),
+            ], tight=True, spacing=7, width=330),
             actions=[
-                app_button("Complete Step · +10", finish, icon=ft.Icons.CHECK_ROUNDED, disabled=not active),
+                app_button(
+                    "Completed ✓" if completed else "Complete Step · +10" if active else "Step locked",
+                    finish,
+                    icon=ft.Icons.CHECK_ROUNDED,
+                    bgcolor="#E8EEE6" if completed else GREEN,
+                    color="#718276" if completed else WHITE,
+                    disabled=not active,
+                ),
                 app_button("Close", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN),
             ],
             actions_alignment=ft.MainAxisAlignment.END,
@@ -2725,7 +3077,7 @@ def main(page: ft.Page) -> None:
         checkpoint = stage_data.get("scan_checkpoint", {})
         ready = int(plant["care_path_progress"]) >= int(plant["care_path_steps"])
         if plant.get("care_path_complete"):
-            prompt = "You completed every growth stage. Your Aloe Mastery badge is ready in Achievements!"
+            prompt = f"You completed every {plant.get('species', 'plant')} growth stage. Its mastery badge is ready in Achievements!"
         else:
             prompt = f"When to scan: {checkpoint.get('when', 'after the care steps are complete')}\n\nLook for: {checkpoint.get('criteria', 'healthy leaves and steady growth')}"
 
@@ -2970,7 +3322,7 @@ def main(page: ft.Page) -> None:
 
     def run_sample_scan(sample: str) -> None:
         nonlocal selected_sample, selected_image, selected_image_name, scan_result
-        selected_sample = sample if sample in SAMPLES else "monstera"
+        selected_sample = sample if sample in SAMPLES else "aloe_vera"
         selected_image = None
         selected_image_name = ""
         scan_result = None
@@ -2995,10 +3347,10 @@ def main(page: ft.Page) -> None:
             tooltip="Choose a photo scan or add a plant manually",
         ))
         controls.append(ft.Row([
-            app_button("🍅 Try tomato", lambda e: run_sample_scan("tomato"), bgcolor="#FFF0E9", color="#9A4D36", expand=True),
-            app_button("🌿 Try fern", lambda e: run_sample_scan("fern"), bgcolor="#EAF3E4", color=DEEP_GREEN, expand=True),
+            app_button("🌵 Try Aloe Vera", lambda e: run_sample_scan("aloe_vera"), bgcolor="#EAF3E4", color=DEEP_GREEN, expand=True),
+            app_button("🍅 Try Tomato", lambda e: run_sample_scan("tomato"), bgcolor="#FFF0E9", color="#9A4D36", expand=True),
         ], spacing=8))
-        controls.append(app_button("🍃 Try monstera sample", lambda e: run_sample_scan("monstera"), bgcolor="#F0F5EC", color=DEEP_GREEN, expand=True))
+        controls.append(app_button("🌹 Try Rose", lambda e: run_sample_scan("rose"), bgcolor="#FFF0F6", color="#9B4463", expand=True))
         if scan_busy:
             controls.append(panel(ft.Row([ft.ProgressRing(width=25, height=25, stroke_width=3, color=GREEN), text("Looking for leaf clues…", 13, GREEN, True)], spacing=9)))
         elif scan_result:
@@ -3143,9 +3495,10 @@ def main(page: ft.Page) -> None:
         if selected != "all" and any(str(plant.get("id")) == selected for plant in data["plants"]):
             data["selected_plant_id"] = selected
             reminder_filter_id = selected
-            store.save()
         else:
             reminder_filter_id = "all"
+        data["reminder_filter_id"] = reminder_filter_id
+        store.save()
         refresh()
 
     def navigate(e: Any) -> None:
@@ -3169,6 +3522,7 @@ def main(page: ft.Page) -> None:
             return
         data["selected_plant_id"] = plant_id
         reminder_filter_id = plant_id
+        data["reminder_filter_id"] = plant_id
         active_plant_id = plant_id
         store.save()
         navigate_to(1)
@@ -3254,7 +3608,7 @@ def main(page: ft.Page) -> None:
         elif path_result == "checkpoint_cleared":
             message += " Growth checked! The clouds cleared and the next path opened."
         elif path_result == "mastery_unlocked":
-            message += " All Aloe stages complete! Aloe Master badge unlocked."
+            message += f" All {plant.get('species', 'plant')} stages complete! Its mastery badge is unlocked."
         if streak_message:
             message += " " + streak_message
         store.save()
@@ -3642,13 +3996,15 @@ def main(page: ft.Page) -> None:
                 watering_frequency_field.error_text = "Choose a number from 1 to 30 days."
                 page.update()
                 return
-            category = category_field.value or category_for_species(species)
+            species_id = species_identifier(species)
+            core_definition = next((item for item in REFERENCE_PLANTS if item["species_id"] == species_id), None)
+            category = str(core_definition["category"] if core_definition else (category_field.value or category_for_species(species)))
             plant_id = uuid.uuid4().hex[:10]
             plant = {
                 "id": plant_id,
                 "name": name,
                 "species": species,
-                "species_id": species_identifier(species),
+                "species_id": species_id,
                 "category": category,
                 "watering_frequency_days": watering_frequency,
                 "water": 65.0,
@@ -3668,6 +4024,7 @@ def main(page: ft.Page) -> None:
             data["plants"].append(plant)
             data["selected_plant_id"] = plant_id
             reminder_filter_id = plant_id
+            data["reminder_filter_id"] = plant_id
             award_xp(20)
             unlock_badges()
             store.save()
@@ -3715,13 +4072,17 @@ def main(page: ft.Page) -> None:
         if not scan_result:
             return
         species = scan_result.get("species", "Mystery plant")
-        category = category_for_species(species)
+        species_id = str(scan_result.get("species_id") or species_identifier(species))
+        category = str(scan_result.get("category") or category_for_species(species))
+        if category not in CATEGORY_LABELS:
+            category = category_for_species(species)
+        core_definition = next((item for item in REFERENCE_PLANTS if item["species_id"] == species_id), None)
         plant_id = uuid.uuid4().hex[:10]
         plant = {
             "id": plant_id,
-            "name": species.split()[0],
+            "name": str(core_definition["name"] if core_definition else species.split()[0]),
             "species": species,
-            "species_id": species_identifier(species),
+            "species_id": species_id,
             "category": category,
             "watering_frequency_days": default_watering_frequency_days(category),
             "water": 65.0,
@@ -3741,6 +4102,7 @@ def main(page: ft.Page) -> None:
         data["plants"].append(plant)
         data["selected_plant_id"] = plant_id
         reminder_filter_id = plant_id
+        data["reminder_filter_id"] = plant_id
         award_xp(50)
         unlock_badges()
         store.save()
@@ -3749,7 +4111,7 @@ def main(page: ft.Page) -> None:
 
     def choose_sample(sample: str) -> None:
         nonlocal selected_sample, selected_image, selected_image_name, scan_result
-        selected_sample = sample if sample in SAMPLES else "monstera"
+        selected_sample = sample if sample in SAMPLES else "aloe_vera"
         selected_image = None
         selected_image_name = ""
         scan_result = None
@@ -3792,15 +4154,22 @@ def main(page: ft.Page) -> None:
         await scan_plant()
 
     def offline_diagnosis(sample: str, filename: str = "") -> dict[str, str]:
-        key = sample
-        lower = filename.lower()
-        if "fern" in lower or "dry" in lower:
-            key = "fern"
-        elif "tomato" in lower:
-            key = "tomato"
-        elif "monstera" in lower or "leaf" in lower:
-            key = "monstera"
-        return dict(SAMPLES.get(key, SAMPLES["monstera"]))
+        key = sample if sample in SAMPLES else "aloe_vera"
+        filename_key = species_identifier(Path(filename).stem)
+        if filename_key in SAMPLES:
+            key = filename_key
+        result = dict(SAMPLES[key])
+        profile = BOTANICAL_DATABASE.get(key, {})
+        facts = profile.get("fun_facts", [])
+        if facts:
+            result["fact"] = facts[clock_now().date().toordinal() % len(facts)]
+        lower = filename.casefold().translate(str.maketrans({"ı": "i", "ə": "e", "ş": "s", "ç": "c", "ğ": "g", "ö": "o", "ü": "u"}))
+        for symptom in profile.get("symptom_guide", []):
+            if any(keyword in lower for keyword in symptom.get("keywords", [])):
+                result["diagnosis"] = f"Possible clue: {symptom['clue']} — {symptom['cause']}"
+                result["mission"] = symptom["action"]
+                break
+        return result
 
     def gemini_diagnosis(image: bytes, filename: str) -> dict[str, str] | None:
         api_key = os.environ.get("GEMINI_API_KEY", "").strip()
