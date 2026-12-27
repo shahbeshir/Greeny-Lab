@@ -40,13 +40,15 @@ GREEN = "#2E7D32"
 DEEP_GREEN = "#1B5E20"
 LEAF = "#E8F5E9"
 PALE_GREEN = "#F1F8F2"
-CREAM = "#F9FBF9"
+CREAM = "#F7F8EF"
 INK = "#263B2B"
-MUTED = "#718076"
+MUTED = "#55665A"
 WHITE = "#FFFFFF"
 ORANGE = "#FBC02D"
+AMBER_TEXT = "#8A5A00"
 BLUE = "#42A5F5"
 RED = "#DE5B53"
+DEMO_MODE = os.getenv("DEMO_MODE", "0").strip() == "1"
 
 QUESTS = [
     {"id": "garden_visit", "title": "Visit your garden", "detail": "Say hello to your plants", "xp": 10, "icon": "🌱", "action": "Visit"},
@@ -869,6 +871,22 @@ def weather_description(code: int | None) -> tuple[str, str]:
     return "Clouds and sun", "🌥️"
 
 
+def weather_icon_for_code(code: int | None) -> Any:
+    if code is None:
+        return ft.Icons.CLOUD_ROUNDED
+    if code == 0:
+        return ft.Icons.SUNNY
+    if code in (1, 2, 3, 45, 48):
+        return ft.Icons.CLOUD_ROUNDED
+    if 51 <= code <= 67 or 80 <= code <= 82:
+        return ft.Icons.WATER_DROP_ROUNDED
+    if 71 <= code <= 77 or 85 <= code <= 86:
+        return ft.Icons.AC_UNIT_ROUNDED
+    if code >= 95:
+        return ft.Icons.THUNDERSTORM_ROUNDED
+    return ft.Icons.SUNNY
+
+
 def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
     """Fetch current conditions and the full daily sunlight forecast."""
     params = urllib.parse.urlencode({
@@ -1356,6 +1374,7 @@ def app_button(
         on_hover=hover,
         bgcolor=button_bgcolor,
         color=button_color,
+        height=48,
         expand=expand,
         disabled=disabled,
         elevation=0 if disabled else 1 if bgcolor == GREEN else 0,
@@ -1368,12 +1387,15 @@ def app_button(
     )
 
 
-def text(value: str, size: int = 14, color: str = INK, bold: bool = False, **kwargs: Any) -> ft.Text:
+def text(value: str, size: int = 16, color: str = INK, bold: bool = False, **kwargs: Any) -> ft.Text:
+    size = max(12, size)
+    if isinstance(color, str) and color.casefold() == ORANGE.casefold():
+        color = AMBER_TEXT
     return ft.Text(
         value,
         size=size,
         color=color,
-        font_family="Trebuchet MS",
+        font_family="Nunito",
         font_family_fallback=["Roboto", "Arial"],
         weight=ft.FontWeight.W_700 if bold else ft.FontWeight.W_400,
         **kwargs,
@@ -1444,22 +1466,45 @@ def plant_sprite(plant: dict[str, Any], width: int, height: int) -> ft.Image:
     )
 
 
+def mascot_sprite(pose: str, width: int, height: int) -> ft.Image:
+    return ft.Image(
+        src=f"mascot/{pose}.png",
+        width=width,
+        height=height,
+        fit=ft.BoxFit.CONTAIN,
+        filter_quality=ft.FilterQuality.HIGH,
+        gapless_playback=True,
+        semantics_label=f"Greeny Lab cactus mascot, {pose} pose",
+        error_content=ft.Icon(ft.Icons.SPA_OUTLINED, color=GREEN, size=min(width, height) * 0.55),
+    )
+
+
 def _build_app(page: ft.Page) -> None:
     page.title = "Greeny Lab — My Cozy Garden"
     page.padding = 0
-    page.bgcolor = "#F3F7F1"
+    page.bgcolor = CREAM
+    page.fonts = {"Nunito": "fonts/Nunito-Variable.ttf"}
     page.theme = ft.Theme(
         color_scheme_seed=GREEN,
-        font_family="Trebuchet MS",
+        font_family="Nunito",
         use_material3=True,
         visual_density=ft.VisualDensity.COMFORTABLE,
+        scaffold_bgcolor=CREAM,
+        navigation_bar_theme=ft.NavigationBarTheme(
+            bgcolor=WHITE,
+            indicator_color="#DDEED9",
+            label_text_style={
+                ft.ControlState.DEFAULT: ft.TextStyle(size=13, color=MUTED, weight=ft.FontWeight.W_500),
+                ft.ControlState.SELECTED: ft.TextStyle(size=13, color=DEEP_GREEN, weight=ft.FontWeight.W_700),
+            },
+        ),
     )
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.spacing = 0
     try:
         page.window.width = 430
         page.window.height = 840
-        page.window.min_width = 390
+        page.window.min_width = 360
         page.window.min_height = 680
     except (AttributeError, TypeError):
         pass
@@ -1960,44 +2005,52 @@ def _build_app(page: ft.Page) -> None:
 
     def header() -> ft.Control:
         xp = int(data.get("xp", 0))
+        streak_days = max(0, int(data.get("streak", 0) or 0))
+        streak_pose = (
+            "streak_waving" if streak_days == 0 else
+            "streak_sprout" if streak_days <= 2 else
+            "streak_thumbs_up" if streak_days < 7 else
+            "streak_cheering"
+        )
         return ft.Container(
-            padding=ft.Padding.only(left=20, right=20, top=13, bottom=13),
-            bgcolor="#F3F7F1",
+            padding=ft.Padding.only(left=16, right=16, top=8, bottom=8),
+            bgcolor=CREAM,
             content=ft.Row([
                 ft.Row([
                     ft.Container(
-                        width=44, height=44, shape=ft.BoxShape.CIRCLE, bgcolor="#E1F2DF",
+                        width=40, height=40, shape=ft.BoxShape.CIRCLE, bgcolor="#E1F2DF",
                         alignment=ft.Alignment.CENTER, ink=True,
                         border=ft.Border.all(2, WHITE),
                         shadow=ft.BoxShadow(blur_radius=10, color="#2E7D3220", offset=(0, 3)),
-                        content=ft.Icon(ft.Icons.PERSON_ROUNDED, color=GREEN, size=24),
+                        content=ft.Icon(ft.Icons.PERSON_ROUNDED, color=GREEN, size=22),
                         on_click=lambda e: show_profile(),
                         tooltip="Your Greeny Lab profile",
                     ),
                     ft.Column([
                         text(APP_NAME, 20, DEEP_GREEN, True),
-                        text("GROW · DISCOVER · REPEAT", 8, MUTED, True),
+                        text("GROW · DISCOVER · REPEAT", 12, MUTED, True),
                     ], spacing=0),
                 ], spacing=10),
                 ft.Row([
                     ft.Container(
                         content=ft.Row([
-                            text("✦", 15, "#D99C00", True),
+                            ft.Icon(ft.Icons.STAR_ROUNDED, color=AMBER_TEXT, size=16),
                             ft.Column([
-                                text(f"{xp} XP", 11, DEEP_GREEN, True),
-                                text("CARE POINTS", 7, "#75846F", True),
-                            ], spacing=0),
+                                text(f"{xp} XP", 12, DEEP_GREEN, True),
+                                text("CARE POINTS", 12, MUTED, True),
+                            ], spacing=0, tight=True),
                         ], spacing=5),
                         bgcolor="#FFF7D9", border=ft.Border.all(1, "#F4E9B9"), border_radius=16,
-                        padding=ft.Padding.symmetric(horizontal=9, vertical=6),
+                        padding=ft.Padding.symmetric(horizontal=8, vertical=4),
                     ),
                     ft.Container(
                         content=ft.Row([
-                            text("🔥", 14),
-                            text(f"{data.get('streak', 0)}d", 11, "#8C4D24", True),
-                        ], spacing=3),
+                            mascot_sprite(streak_pose, 38, 34),
+                            text(f"{streak_days}d", 14, "#8C4D24", True),
+                        ], spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                         bgcolor="#FFF0E2", border=ft.Border.all(1, "#F7E2CD"), border_radius=16,
-                        padding=ft.Padding.symmetric(horizontal=8, vertical=10),
+                        padding=ft.Padding.symmetric(horizontal=7, vertical=4),
+                        height=44,
                     ),
                 ], spacing=6),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -2020,7 +2073,7 @@ def _build_app(page: ft.Page) -> None:
     def weather_card() -> ft.Control:
         weather = get_weather()
         location = data.get("weather_location", DEFAULT_LOCATION)
-        _, icon = weather_description(weather.get("weather_code"))
+        weather_icon = weather_icon_for_code(weather.get("weather_code"))
         temp = f"{float(weather['temperature']):.0f}\u00b0C" if weather.get("temperature") is not None else "--\u00b0C"
         status = "Live now" if weather.get("is_live") else "Waiting for a connection"
         sunshine = weather.get("sunshine_hours")
@@ -2062,7 +2115,7 @@ def _build_app(page: ft.Page) -> None:
                             width=48, height=48, border_radius=17, bgcolor="#FFFFFFC7",
                             alignment=ft.Alignment.CENTER,
                             shadow=ft.BoxShadow(blur_radius=12, color="#577D3420", offset=(0, 3)),
-                            content=text(icon, 27),
+                            content=ft.Icon(weather_icon, color=AMBER_TEXT if weather_icon == ft.Icons.SUNNY else GREEN, size=26),
                         ),
                         ft.Column([
                             text(temp, 22, DEEP_GREEN, True),
@@ -2075,7 +2128,7 @@ def _build_app(page: ft.Page) -> None:
                 ft.Container(height=1, bgcolor="#DCEBE0"),
                 ft.Row([
                     ft.Row([
-                        text("\u2600\ufe0f", 15),
+                        ft.Icon(ft.Icons.SUNNY, color=AMBER_TEXT, size=18),
                         ft.Column([
                             text(sun_line.replace("About ", ""), 10, DEEP_GREEN, True),
                             text(details, 9, MUTED, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
@@ -2097,11 +2150,21 @@ def _build_app(page: ft.Page) -> None:
             shadow=ft.BoxShadow(blur_radius=20, color="#2443662612", offset=(0, 6)),
         )
 
-    def garden_plant_tile(plant: dict[str, Any]) -> ft.Control:
-        mood, mood_icon, _ = plant_mood(plant)
+    def garden_plant_tile(plant: dict[str, Any], tile_width: int = 116, tile_height: int = 152) -> ft.Control:
+        mood, _, _ = plant_mood(plant)
         actions = int(plant.get("care_actions", 0))
-        stage, stage_icon = ("Sprout", "🌱") if actions < 3 else ("Growing", "🌿") if actions < 10 else ("Blooming", "🌼")
+        stage = "Sprout" if actions < 3 else "Growing" if actions < 10 else "Blooming"
         mood_stage_label = mood if mood.casefold() == stage.casefold() else f"{mood} · {stage}"
+        mood_color = RED if mood == "Thirsty" else AMBER_TEXT if mood in {"Sleepy", "Warm"} else GREEN
+        mood_icon = {
+            "Thirsty": ft.Icons.WATER_DROP_ROUNDED,
+            "Sleepy": ft.Icons.BEDTIME_ROUNDED,
+            "Warm": ft.Icons.SUNNY,
+            "Thriving": ft.Icons.FAVORITE_ROUNDED,
+        }.get(mood, ft.Icons.SPA_ROUNDED)
+        stage_icon = ft.Icons.LOCAL_FLORIST_ROUNDED if stage == "Blooming" else ft.Icons.SPA_ROUNDED
+        sprite_size = max(62, min(96, round(tile_width * 0.78)))
+        visual_height = max(76, tile_height - 48)
 
         def visit(e: Any) -> None:
             open_plant(plant["id"])
@@ -2112,12 +2175,12 @@ def _build_app(page: ft.Page) -> None:
             e.control.update()
 
         plant_motion = ft.Container(
-            left=5, right=5, top=3, bottom=0,
+            left=4, right=4, top=2, bottom=0,
             alignment=ft.Alignment.CENTER,
             rotate=-0.035 if mood in ("Sleepy", "Thirsty") else 0,
             animate_rotation=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT),
             animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT),
-            content=plant_sprite(plant, 104, 104),
+            content=plant_sprite(plant, sprite_size, sprite_size),
         )
         yard_motion_nodes[plant["id"]] = plant_motion
 
@@ -2126,26 +2189,39 @@ def _build_app(page: ft.Page) -> None:
             on_click=visit,
             on_hover=hover,
             ink=True,
-            width=116,
-            height=152,
+            width=tile_width,
+            height=tile_height,
             animate_scale=ft.Animation(190, ft.AnimationCurve.EASE_OUT),
             tooltip=f"{plant.get('name', 'Plant')} · {mood} · {stage}",
             content=ft.Column([
                 ft.Container(
-                    height=112,
+                    height=visual_height,
                     alignment=ft.Alignment.CENTER,
                     content=ft.Stack(controls=[
-                        ft.Container(left=20, right=20, bottom=3, height=16, bgcolor="#315C3B40", border_radius=50,
+                        ft.Container(left=14, right=14, bottom=3, height=14, bgcolor="#315C3B40", border_radius=50,
                                      shadow=ft.BoxShadow(blur_radius=10, color="#315C3B30", offset=(0, 3))),
-                        *([ft.Container(left=34, right=34, bottom=8, height=17, bgcolor="#D7B780", border_radius=9, shadow=ft.BoxShadow(blur_radius=5, color="#2A654332", offset=(0, 2)))] if "colorful_pots" in data.get("garden_decor", []) else []),
+                        *([ft.Container(left=28, right=28, bottom=7, height=14, bgcolor="#D7B780", border_radius=9, shadow=ft.BoxShadow(blur_radius=5, color="#2A654332", offset=(0, 2)))] if "colorful_pots" in data.get("garden_decor", []) else []),
                         plant_motion,
-                        ft.Container(right=4, top=5, content=text(mood_icon, 17)),
-                        ft.Container(left=2, top=6, content=text(stage_icon, 13)),
+                        ft.Container(right=3, top=3, width=25, height=25, bgcolor="#F7FFFFFF", border_radius=13, alignment=ft.Alignment.CENTER,
+                                     content=ft.Icon(mood_icon, size=16, color=mood_color)),
+                        ft.Container(left=3, top=3, width=25, height=25, bgcolor="#F7FFFFFF", border_radius=13, alignment=ft.Alignment.CENTER,
+                                     content=ft.Icon(stage_icon, size=15, color=GREEN)),
                     ]),
                 ),
-                text(("🏷️ " if "leaf_tags" in data.get("garden_decor", []) else "") + plant.get("name", plant.get("species", "Plant")), 11, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
-                text(mood_stage_label, 9, GREEN if mood == "Thriving" else ORANGE, True, max_lines=1, text_align=ft.TextAlign.CENTER),
-            ], spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                ft.Container(
+                    padding=ft.Padding.symmetric(horizontal=6, vertical=3),
+                    border_radius=12,
+                    bgcolor="#F7FFFFFF",
+                    border=ft.Border.all(1, "#FFFFFFCC"),
+                    content=ft.Column([
+                        ft.Row([
+                            *([ft.Icon(ft.Icons.TAG_ROUNDED, size=12, color=GREEN)] if "leaf_tags" in data.get("garden_decor", []) else []),
+                            text(plant.get("name", plant.get("species", "Plant")), 12, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
+                        ], spacing=2, alignment=ft.MainAxisAlignment.CENTER, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                        text(mood_stage_label, 12, mood_color, True, max_lines=2, text_align=ft.TextAlign.CENTER),
+                    ], tight=True, spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                ),
+            ], tight=True, spacing=2, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         )
 
     def reminder_date(value: Any, fallback: Any = None) -> datetime.date:
@@ -2297,27 +2373,29 @@ def _build_app(page: ft.Page) -> None:
             # Keep the yard visible on launch; full reminder management lives on its own tab.
             priority_due = next((item for item in garden_due if item.get("kind") == "scan_checkpoint"), garden_due[0])
             controls.append(due_banner(priority_due))
-        plants = [garden_plant_tile(plant) for plant in data["plants"]]
-        scene_width = max(144.0, min(float(page.width or 430) - 36, 1084.0))
-        tile_width = 116
-        tile_height = 152
-        columns = max(1, min(len(plants) or 1, int(scene_width // 144)))
-        plant_rows = max(1, math.ceil(len(plants) / columns))
-        row_gap = 202
-        first_plant_top = 150
-        yard_height = first_plant_top + (plant_rows - 1) * row_gap + tile_height + 44
-        vertical_offsets = (-20, 12, 27, -8, 18, -14, 0)
-        positioned_plants: list[ft.Control] = []
+        scene_width = max(144.0, min(float(page.width or 430) - 32, 1084.0))
+        columns = max(1, min(len(data["plants"]) or 1, int(scene_width // (80 if scene_width < 480 else 144))))
         cell_width = scene_width / columns
+        tile_width = min(90, max(72, round(cell_width - 6))) if scene_width < 480 else min(140, max(112, round(cell_width - 10)))
+        tile_height = 122 if scene_width < 480 else min(170, max(152, round(tile_width * 1.08 + 20)))
+        plants = [garden_plant_tile(plant, tile_width, tile_height) for plant in data["plants"]]
+        plant_rows = max(1, math.ceil(len(plants) / columns))
+        row_gap = tile_height + 8
+        first_plant_top = 82 if scene_width < 480 else 128
+        yard_height = max(310, first_plant_top + (plant_rows - 1) * row_gap + tile_height + 24)
+        vertical_offsets = (-3, 2, 0, -2, 3, -1, 0)
+        positioned_plants: list[ft.Control] = []
         for index, tile in enumerate(plants):
             row, column = divmod(index, columns)
-            horizontal_offset = cell_width * (0.07 if (row + column) % 2 else -0.07)
-            center_x = cell_width * (column + 0.5) + horizontal_offset
+            row_count = min(columns, len(plants) - row * columns)
+            row_start = (scene_width - row_count * cell_width) / 2
+            horizontal_offset = cell_width * (0.025 if (row + column) % 2 else -0.025)
+            center_x = row_start + cell_width * (column + 0.5) + horizontal_offset
             left = clamp(center_x - tile_width / 2, 8, scene_width - tile_width - 8)
             top = first_plant_top + row * row_gap + vertical_offsets[index % len(vertical_offsets)]
             positioned_plants.append(ft.Container(left=left, top=top, content=tile))
         if positioned_plants:
-            yard_height = max(yard_height, max(float(item.top or 0) + tile_height + 44 for item in positioned_plants))
+            yard_height = max(yard_height, max(float(item.top or 0) + tile_height + 24 for item in positioned_plants))
         weather = get_weather()
         forecast_label = str(weather.get("condition") or "Forecast garden")
         current_code = weather.get("weather_code")
@@ -2325,7 +2403,7 @@ def _build_app(page: ft.Page) -> None:
             current_code = int(current_code) if current_code is not None else None
         except (TypeError, ValueError):
             current_code = None
-        _, weather_icon = weather_description(current_code)
+        weather_icon = weather_icon_for_code(current_code)
         decor = set(data.get("garden_decor", []))
         phase, condition = garden_scene_state()
         scene_night = phase == "night"
@@ -2379,11 +2457,11 @@ def _build_app(page: ft.Page) -> None:
                                 animate_position=ft.Animation(1200, ft.AnimationCurve.EASE_IN_OUT))
         moon = ft.Container(left=19, top=13, opacity=1 if scene_night else 0,
                             animate_opacity=ft.Animation(850, ft.AnimationCurve.EASE_IN_OUT),
-                            content=text("🌙", 40))
+                            content=ft.Icon(ft.Icons.NIGHTLIGHT_ROUNDED, size=36, color="#FFF5CA"))
         night_stars = [
             ft.Container(left=x, top=y, opacity=0.88 if scene_night else 0,
                          animate_opacity=ft.Animation(700, ft.AnimationCurve.EASE_IN_OUT),
-                         content=text("✦" if index % 2 == 0 else "·", 12 if index % 2 == 0 else 22, "#FFF4BB", True))
+                         content=ft.Icon(ft.Icons.STAR_ROUNDED, size=10 if index % 2 == 0 else 14, color="#FFF4BB"))
             for index, (x, y) in enumerate(((100, 20), (165, 54), (242, 18), (300, 73), (55, 88), (210, 95)))
         ]
         fireflies = [
@@ -2427,7 +2505,7 @@ def _build_app(page: ft.Page) -> None:
         snowflakes = [
             ft.Container(left=14 + index * max(18, (scene_width - 34) / 9), top=75 + (index * 61) % max(70, yard_height - 95),
                          opacity=0, animate_opacity=ft.Animation(350, ft.AnimationCurve.EASE_IN_OUT),
-                         content=text("\u2744", 12 + index % 3 * 2, "#F7FFFF", True))
+                         content=ft.Icon(ft.Icons.AC_UNIT_ROUNDED, size=12 + index % 3 * 2, color="#F7FFFF"))
             for index in range(9)
         ]
         rain_ripples = [
@@ -2439,10 +2517,19 @@ def _build_app(page: ft.Page) -> None:
         ]
         lightning_flash = ft.Container(left=0, top=0, right=0, bottom=0, bgcolor="#F1F6FF", opacity=0,
                                        animate_opacity=ft.Animation(130, ft.AnimationCurve.EASE_OUT))
-        scene_label = ft.Column([
-            text("TODAY IN YOUR GARDEN", 10, scene_text_color, True),
-            text(f"{weather_icon}  {forecast_label} - {current_temp:.0f}\u00b0C", 10, scene_text_color, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-        ], spacing=2)
+        scene_label = ft.Container(
+            padding=ft.Padding.symmetric(horizontal=9, vertical=6),
+            bgcolor="#F7FFFFFF",
+            border=ft.Border.all(1, "#FFFFFFD9"),
+            border_radius=14,
+            content=ft.Column([
+                text("TODAY IN YOUR GARDEN", 12, DEEP_GREEN, True),
+                ft.Row([
+                    ft.Icon(weather_icon, size=16, color=GREEN),
+                    text(f"{forecast_label} · {current_temp:.0f}\u00b0C", 12, INK, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+                ], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ], spacing=2, tight=True),
+        )
         weather_scene_nodes.update({
             "phase": phase, "condition": condition, "scene_width": scene_width, "scene_height": yard_height,
             "sky": sky_node, "grass": grass_node, "ground": ground_node, "hills": hill_nodes,
@@ -2455,41 +2542,43 @@ def _build_app(page: ft.Page) -> None:
         yard_extras: list[ft.Control] = []
         if "butterflies" in decor:
             yard_extras.extend([
-                ft.Container(left=18, top=91, content=text("🦋", 18), animate_offset=ft.Animation(1300, ft.AnimationCurve.EASE_IN_OUT), offset=(0.05, -0.06)),
-                ft.Container(right=32, top=103, content=text("🦋", 16), animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT), offset=(-0.04, 0.03)),
+                ft.Container(left=18, top=91, content=ft.Icon(ft.Icons.FLUTTER_DASH, size=18, color="#7B5CC4"), animate_offset=ft.Animation(1300, ft.AnimationCurve.EASE_IN_OUT), offset=(0.05, -0.06)),
+                ft.Container(right=32, top=103, content=ft.Icon(ft.Icons.FLUTTER_DASH, size=16, color="#D76C9B"), animate_offset=ft.Animation(1500, ft.AnimationCurve.EASE_IN_OUT), offset=(-0.04, 0.03)),
             ])
         if "lanterns" in decor:
             yard_extras.extend([
-                ft.Container(left=9, bottom=8, content=text("🏮", 19)),
-                ft.Container(right=12, bottom=8, content=text("🏮", 19)),
+                ft.Container(left=9, bottom=8, content=ft.Icon(ft.Icons.LIGHTBULB_OUTLINE_ROUNDED, size=19, color=AMBER_TEXT)),
+                ft.Container(right=12, bottom=8, content=ft.Icon(ft.Icons.LIGHTBULB_OUTLINE_ROUNDED, size=19, color=AMBER_TEXT)),
             ])
-        preview_toggle = ft.Dropdown(
-            value=garden_preview_mode,
-            options=[
-                ft.DropdownOption(key="auto", text="Auto"),
-                ft.DropdownOption(key="dawn", text="Dawn"),
-                ft.DropdownOption(key="day", text="Day"),
-                ft.DropdownOption(key="golden", text="Golden hour"),
-                ft.DropdownOption(key="night", text="Night"),
-                ft.DropdownOption(key="rain", text="Rain"),
-                ft.DropdownOption(key="snow", text="Snow"),
-                ft.DropdownOption(key="thunder", text="Thunder"),
-                ft.DropdownOption(key="cloudy", text="Cloudy"),
-                ft.DropdownOption(key="clear", text="Sunny"),
-            ],
-            on_select=change_garden_preview,
-            width=100,
-            height=34,
-            dense=True,
-            text_size=10,
-            filled=True,
-            fill_color="#F5FFFFFF",
-            border=ft.OutlineInputBorder(side=ft.BorderSide(color="#FFFFFFB8")),
-            menu_height=310,
-            menu_width=140,
-            content_padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-            tooltip="Preview Weather / Time",
-        )
+        preview_toggle = None
+        if DEMO_MODE:
+            preview_toggle = ft.Dropdown(
+                value=garden_preview_mode,
+                options=[
+                    ft.DropdownOption(key="auto", text="Auto"),
+                    ft.DropdownOption(key="dawn", text="Dawn"),
+                    ft.DropdownOption(key="day", text="Day"),
+                    ft.DropdownOption(key="golden", text="Golden hour"),
+                    ft.DropdownOption(key="night", text="Night"),
+                    ft.DropdownOption(key="rain", text="Rain"),
+                    ft.DropdownOption(key="snow", text="Snow"),
+                    ft.DropdownOption(key="thunder", text="Thunder"),
+                    ft.DropdownOption(key="cloudy", text="Cloudy"),
+                    ft.DropdownOption(key="clear", text="Sunny"),
+                ],
+                on_select=change_garden_preview,
+                width=100,
+                height=36,
+                dense=True,
+                text_size=12,
+                filled=True,
+                fill_color="#F7FFFFFF",
+                border=ft.OutlineInputBorder(side=ft.BorderSide(color="#FFFFFFD9")),
+                menu_height=310,
+                menu_width=140,
+                content_padding=ft.Padding.symmetric(horizontal=8, vertical=2),
+                tooltip="Preview Weather / Time",
+            )
         yard = ft.Container(
             height=yard_height,
             border_radius=24,
@@ -2505,11 +2594,12 @@ def _build_app(page: ft.Page) -> None:
                 sun_disc,
                 cloud_a,
                 cloud_b,
-                ft.Container(left=82, top=17, right=135, content=scene_label),
-                ft.Container(left=8, top=258, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=19, color="#FFF8D8"), rotate=-0.1, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
-                ft.Container(right=12, top=291, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=16, color="#F6A7A8"), rotate=0.08, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
-                ft.Container(left=34, bottom=72, content=ft.Icon(ft.Icons.GRASS, size=18, color="#4F9A48")),
-                ft.Container(right=44, bottom=82, content=ft.Icon(ft.Icons.GRASS, size=16, color="#519A48")),
+                *([
+                    ft.Container(left=8, top=258, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=19, color="#FFF8D8"), rotate=-0.1, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
+                    ft.Container(right=12, top=291, content=ft.Icon(ft.Icons.LOCAL_FLORIST, size=16, color="#F6A7A8"), rotate=0.08, animate_rotation=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT), on_hover=sway_flower),
+                    ft.Container(left=34, bottom=72, content=ft.Icon(ft.Icons.GRASS, size=18, color="#4F9A48")),
+                    ft.Container(right=44, bottom=82, content=ft.Icon(ft.Icons.GRASS, size=16, color="#519A48")),
+                ] if not plants else []),
                 cool_tint,
                 night_overlay,
                 moon,
@@ -2520,45 +2610,53 @@ def _build_app(page: ft.Page) -> None:
                 *rain_ripples,
                 lightning_flash,
                 *yard_extras,
-                ft.Container(right=8, top=12, width=102, height=36, bgcolor="#F5FFFFFF", border=ft.Border.all(1, "#FFFFFFB8"), border_radius=14, padding=ft.Padding.symmetric(horizontal=2, vertical=1), content=preview_toggle),
+                *([ft.Container(right=8, top=12, width=102, height=36, bgcolor="#F5FFFFFF", border=ft.Border.all(1, "#FFFFFFB8"), border_radius=14, padding=ft.Padding.symmetric(horizontal=2, vertical=1), content=preview_toggle)] if preview_toggle is not None else []),
                 *([
                     ft.Container(
-                        left=0, right=0, top=168,
+                        left=0, right=0, top=76,
                         alignment=ft.Alignment.TOP_CENTER,
                         content=ft.Column([
                             ft.Container(
-                                width=76,
-                                height=76,
-                                border_radius=26,
+                                content=mascot_sprite("waving", 70, 78),
+                                alignment=ft.Alignment.CENTER,
+                            ),
+                            ft.Container(
+                                width=64,
+                                height=64,
+                                border_radius=24,
                                 bgcolor="#F8FFFFFF",
                                 border=ft.Border.all(2, "#B8D9B5"),
                                 shadow=ft.BoxShadow(blur_radius=12, color="#2E7D3220", offset=(0, 4)),
                                 alignment=ft.Alignment.CENTER,
-                                ink=True,
-                                tooltip="Open AI Scan to add a plant",
-                                on_click=lambda e: navigate_to(2),
-                                content=ft.Icon(ft.Icons.ADD_ROUNDED, color=GREEN, size=40),
+                                content=ft.Icon(ft.Icons.ADD_ROUNDED, color=GREEN, size=36),
                             ),
                             text("Add a plant", 14, DEEP_GREEN, True),
-                        ], spacing=7, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                        ], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                        ink=True,
+                        on_click=lambda e: navigate_to(2),
+                        tooltip="Open AI Scan to add a plant",
                     )
                 ] if not plants else []),
                 *positioned_plants,
+                ft.Container(left=12, top=12, width=min(220, max(170, scene_width - 126)), content=scene_label),
             ]),
         )
+        time_controls: list[ft.Control] = [text(f"{clock_now().strftime('%A, %b %d · %H:%M')}", 12, MUTED)]
+        if DEMO_MODE:
+            time_controls.append(app_button("Fast-forward +6 hours", lambda e: fast_forward(), bgcolor="#F1F4ED", color=DEEP_GREEN))
         controls.append(ft.Column([
-            ft.Row([text("Your garden", 17, DEEP_GREEN, True), app_button("+ Add plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color="#89521D")], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Row([text("Your garden", 18, DEEP_GREEN, True), app_button("Add plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color=AMBER_TEXT)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             yard,
             ft.Row([
                 text(f"{len(data['plants'])} plants", 12, GREEN, True),
                 text(f"Dew Drops: {data.get('dew_drops', 0)}", 12, BLUE, True),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-            text(weather_tip(get_plant()) if data["plants"] else "Choose your first plant to start a growing journey.", 11, "#52766A", max_lines=2),
             ft.Row([
-                text(f"{clock_now().strftime('%A, %b %d · %H:%M')}", 10, MUTED),
-                app_button("Fast-forward +6 hours", lambda e: fast_forward(), bgcolor="#F1F4ED", color=DEEP_GREEN),
-            ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-        ], spacing=9))
+                mascot_sprite("waving" if not data["plants"] else "worried" if min(float(data["plants"][0].get("water", 100)), float(data["plants"][0].get("sun", 100))) < 30 else "thinking", 52, 56),
+                text(weather_tip(get_plant()) if data["plants"] else "Choose your first plant to start a growing journey.", 16, MUTED, expand=True),
+            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Row(time_controls, alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+        ], spacing=8))
         return ft.Column(controls, spacing=13, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
     def care_log_panel(plant: dict[str, Any]) -> ft.Control:
@@ -4292,10 +4390,13 @@ def _build_app(page: ft.Page) -> None:
                     hill.bgcolor = hill_colors[index]
                     hill.update()
                 label = weather_scene_nodes.get("scene_label")
-                if label and len(label.controls) > 1:
-                    label.controls[0].color = scene_text_color
-                    label.controls[1].color = scene_text_color
-                    label.controls[1].value = f"{weather_description(weather.get('weather_code'))[1]}  {weather.get('condition', 'Weather')} - {temperature:.0f}\u00b0C"
+                if label and isinstance(label.content, ft.Column) and len(label.content.controls) > 1:
+                    info_row = label.content.controls[1]
+                    if isinstance(info_row, ft.Row) and len(info_row.controls) > 1:
+                        info_row.controls[0].icon = weather_icon_for_code(weather.get("weather_code"))
+                        info_row.controls[1].value = f"{weather.get('condition', 'Weather')} · {temperature:.0f}\u00b0C"
+                        info_row.controls[0].update()
+                        info_row.controls[1].update()
                     label.update()
                 weather_scene_nodes["palette_key"] = palette_key
 
@@ -4913,20 +5014,20 @@ def _build_app(page: ft.Page) -> None:
     body.content = build_screen()
     page.navigation_bar = ft.NavigationBar(
         selected_index=0,
-        bgcolor="#F8FFFFFF",
-        indicator_color="#DDF0D8",
+        bgcolor=WHITE,
+        indicator_color="#DDEED9",
         indicator_shape=ft.RoundedRectangleBorder(radius=22),
-        elevation=8,
-        shadow_color="#183C291F",
+        elevation=5,
+        shadow_color="#183C2914",
         border=ft.Border.all(1, "#E9EFE7"),
-        animation_duration=480,
-        label_padding=7,
+        animation_duration=320,
+        label_padding=5,
         label_behavior=ft.NavigationBarLabelBehavior.ALWAYS_SHOW,
         destinations=[
-            ft.NavigationBarDestination(icon=ft.Icons.YARD_OUTLINED, selected_icon=ft.Icons.YARD, label="My garden"),
-            ft.NavigationBarDestination(icon=ft.Icons.SPA_OUTLINED, selected_icon=ft.Icons.LOCAL_FLORIST, label="Pets"),
-            ft.NavigationBarDestination(icon=ft.Icons.IMAGE_SEARCH_OUTLINED, selected_icon=ft.Icons.IMAGE_SEARCH, label="AI scan"),
-            ft.NavigationBarDestination(icon=ft.Icons.NOTIFICATIONS_OUTLINED, selected_icon=ft.Icons.NOTIFICATIONS, label="Reminders"),
+            ft.NavigationBarDestination(icon=ft.Icon(ft.Icons.YARD_OUTLINED, color=MUTED, size=22), selected_icon=ft.Icon(ft.Icons.YARD, color=DEEP_GREEN, size=23), label="My garden"),
+            ft.NavigationBarDestination(icon=ft.Icon(ft.Icons.SPA_OUTLINED, color=MUTED, size=22), selected_icon=ft.Icon(ft.Icons.LOCAL_FLORIST, color=DEEP_GREEN, size=23), label="Pets"),
+            ft.NavigationBarDestination(icon=ft.Icon(ft.Icons.IMAGE_SEARCH_OUTLINED, color=MUTED, size=22), selected_icon=ft.Icon(ft.Icons.IMAGE_SEARCH, color=DEEP_GREEN, size=23), label="AI scan"),
+            ft.NavigationBarDestination(icon=ft.Icon(ft.Icons.NOTIFICATIONS_OUTLINED, color=MUTED, size=22), selected_icon=ft.Icon(ft.Icons.NOTIFICATIONS, color=DEEP_GREEN, size=23), label="Reminders"),
         ],
         on_change=navigate,
     )
@@ -4941,12 +5042,22 @@ def main(page: ft.Page) -> None:
     """Render a fresh login form for every new Flet page session."""
     page.title = "Greeny Lab — Log in"
     page.padding = 0
-    page.bgcolor = "#F3F7F1"
+    page.bgcolor = CREAM
+    page.fonts = {"Nunito": "fonts/Nunito-Variable.ttf"}
     page.theme = ft.Theme(
         color_scheme_seed=GREEN,
-        font_family="Trebuchet MS",
+        font_family="Nunito",
         use_material3=True,
         visual_density=ft.VisualDensity.COMFORTABLE,
+        scaffold_bgcolor=CREAM,
+        navigation_bar_theme=ft.NavigationBarTheme(
+            bgcolor=WHITE,
+            indicator_color="#DDEED9",
+            label_text_style={
+                ft.ControlState.DEFAULT: ft.TextStyle(size=13, color=MUTED, weight=ft.FontWeight.W_500),
+                ft.ControlState.SELECTED: ft.TextStyle(size=13, color=DEEP_GREEN, weight=ft.FontWeight.W_700),
+            },
+        ),
     )
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.spacing = 0
@@ -5005,35 +5116,36 @@ def main(page: ft.Page) -> None:
         page.update()
 
     username_field.on_submit = login
+    login_card_width = min(390, max(320, float(page.width or 430) - 32))
     login_card = ft.Container(
-        width=390,
+        width=login_card_width,
         padding=24,
         border_radius=28,
         bgcolor=WHITE,
         border=ft.Border.all(1, "#E5EDE2"),
         shadow=ft.BoxShadow(blur_radius=22, color="#183C291A", offset=(0, 8)),
         content=ft.Column([
-            ft.Container(
-                width=62,
-                height=62,
-                border_radius=22,
-                bgcolor="#E8F5E9",
-                alignment=ft.Alignment.CENTER,
-                content=ft.Icon(ft.Icons.SPA_ROUNDED, color=GREEN, size=32),
+            ft.Image(
+                src="Greeny Lab logo.png",
+                width=96,
+                height=96,
+                fit=ft.BoxFit.CONTAIN,
+                filter_quality=ft.FilterQuality.HIGH,
+                semantics_label="Greeny Lab cactus mascot",
             ),
             ft.Text("Greeny Lab", size=28, weight=ft.FontWeight.BOLD, color=DEEP_GREEN),
             ft.Text("Log in to your garden", size=14, color=MUTED),
             username_field,
             password_field,
             error_message,
-            app_button("Log in", login, icon=ft.Icons.LOGIN_ROUNDED, bgcolor=GREEN, color=WHITE, expand=True),
+            ft.Row([app_button("Log in", login, icon=ft.Icons.LOGIN_ROUNDED, bgcolor=GREEN, color=WHITE, expand=True)]),
         ], spacing=13, horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
     )
     page.add(ft.Container(
         expand=True,
         width=float("inf"),
         alignment=ft.Alignment.CENTER,
-        padding=20,
+        padding=16,
         content=ft.Column([login_card], alignment=ft.MainAxisAlignment.CENTER, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
     ))
 
