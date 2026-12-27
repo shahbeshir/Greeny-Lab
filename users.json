@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "users": [
+    {
+      "username": "Narmin",
+      "email": "narmin@gmail.com",
+      "salt": "d71d3e3c95be6b168468b216951979b0",
+      "password_hash": "8f2466351639eb39c55073e231f331f9bb050a379097bcfe4ee24bf22fce26f5",
+      "seed_version": 1
+    }
+  ]
+}

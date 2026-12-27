@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
+import hmac
 import json
 import math
 import os
@@ -928,40 +930,120 @@ def fetch_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
 
 def create_default_data(now: datetime) -> dict[str, Any]:
     today = now.date().isoformat()
-    plants = [reference_plant_record(definition, now) for definition in REFERENCE_PLANTS]
     species_database = json.loads(json.dumps(BOTANICAL_DATABASE))
-    for plant in plants:
-        ensure_species_profile(species_database, plant)
-        initialize_care_path(plant, species_database)
     return {
-        "version": 9,
+        "version": 10,
         "core_three_v1": True,
         "reference_garden_v1": True,
-        "xp": 140,
-        "streak": 3,
-        "last_care_date": (now.date() - timedelta(days=1)).isoformat(),
+        "narmin_empty_account_v1": True,
+        "xp": 0,
+        "streak": 0,
+        "last_care_date": "",
         "dew_drops": 0,
         "clock_offset_hours": 0,
         "last_quest_date": today,
         "last_chest_date": "",
-        "unlocked_badges": ["first_sprout"],
-        "plants": plants,
+        "unlocked_badges": [],
+        "plants": [],
         "species_database": species_database,
-        "selected_plant_id": "starter-aloe",
-        "reminder_filter_id": "starter-aloe",
+        "selected_plant_id": None,
+        "reminder_filter_id": "all",
         "daily_quests": {quest["id"]: False for quest in QUESTS},
         "discovered_plants": [],
         "plant_cards": [],
         "garden_decor": [],
-        "reminders": [
-            {"id": "morning-water", "title": "Morning plant check", "time": "08:00", "repeat": "daily", "target": "selected", "enabled": True, "created": today, "last_done": ""},
-            {"id": "afternoon-soil", "title": "Check the soil", "time": "16:00", "repeat": "weekends", "target": "selected", "enabled": True, "created": today, "last_done": ""},
-        ],
+        "reminders": [],
         "last_scan": None,
         "scan_history": [],
         "weather_location": dict(DEFAULT_LOCATION),
         "weather": dict(DEFAULT_WEATHER),
     }
+
+
+class UserStore:
+    """JSON credential store containing only the seeded Narmin account."""
+
+    USERNAME = "Narmin"
+    EMAIL = "narmin@gmail.com"
+    HASH_ROUNDS = 310_000
+    SEED_SALT = "d71d3e3c95be6b168468b216951979b0"
+    SEED_PASSWORD_HASH = "8f2466351639eb39c55073e231f331f9bb050a379097bcfe4ee24bf22fce26f5"
+
+    def __init__(self) -> None:
+        data_dir = Path(os.environ.get("FLET_APP_STORAGE_DATA", Path(__file__).resolve().parent))
+        self.path = data_dir / "users.json"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.data = self.load()
+
+    @classmethod
+    def hash_password(cls, password: str, salt: bytes) -> str:
+        return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, cls.HASH_ROUNDS).hex()
+
+    @classmethod
+    def seed_user(cls) -> dict[str, Any]:
+        return {
+            "username": cls.USERNAME,
+            "email": cls.EMAIL,
+            "salt": cls.SEED_SALT,
+            "password_hash": cls.SEED_PASSWORD_HASH,
+        }
+
+    def save(self) -> None:
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(self.path)
+
+    def load(self) -> dict[str, Any]:
+        loaded: dict[str, Any] = {}
+        try:
+            if self.path.exists():
+                candidate = json.loads(self.path.read_text(encoding="utf-8"))
+                if isinstance(candidate, dict):
+                    loaded = candidate
+        except (OSError, json.JSONDecodeError):
+            loaded = {}
+
+        users = loaded.get("users") if isinstance(loaded.get("users"), list) else []
+        narmin = next((
+            user for user in users
+            if isinstance(user, dict)
+            and str(user.get("username", "")).strip().casefold() == self.USERNAME.casefold()
+            and str(user.get("email", "")).strip().casefold() == self.EMAIL.casefold()
+            and user.get("seed_version") == 1
+        ), None)
+        if narmin is None:
+            narmin = self.seed_user()
+        else:
+            narmin = {
+                "username": self.USERNAME,
+                "email": self.EMAIL,
+                "salt": str(narmin.get("salt", "")),
+                "password_hash": str(narmin.get("password_hash", "")),
+            }
+            try:
+                if len(bytes.fromhex(narmin["salt"])) < 16 or len(bytes.fromhex(narmin["password_hash"])) != 32:
+                    narmin = self.seed_user()
+            except ValueError:
+                narmin = self.seed_user()
+        narmin["seed_version"] = 1
+        normalized = {"version": 1, "users": [narmin]}
+        if loaded != normalized:
+            self.data = normalized
+            self.save()
+        return normalized
+
+    def verify(self, username_or_email: str, password: str) -> bool:
+        login = username_or_email.strip().casefold()
+        if login not in {self.USERNAME.casefold(), self.EMAIL.casefold()}:
+            return False
+        user = self.data["users"][0]
+        try:
+            salt = bytes.fromhex(str(user["salt"]))
+            expected = bytes.fromhex(str(user["password_hash"]))
+        except (KeyError, ValueError):
+            return False
+        actual = bytes.fromhex(self.hash_password(password, salt))
+        return hmac.compare_digest(actual, expected)
 
 
 class GardenStore:
@@ -984,12 +1066,20 @@ class GardenStore:
             if not isinstance(loaded, dict):
                 raise ValueError("Garden save must be a JSON object")
             now = local_now()
+            # A save from before the Narmin account seed belongs to the old demo garden.
+            # Start that account with a clean, empty state exactly once.
+            if not loaded.get("narmin_empty_account_v1"):
+                self.data = create_default_data(now)
+                self.save()
+                return self.data
             base = create_default_data(now)
             base.update(loaded)
+            base["version"] = 10
+            base["narmin_empty_account_v1"] = True
             species_database = json.loads(json.dumps(BOTANICAL_DATABASE))
             base["species_database"] = species_database
-            if not isinstance(base.get("plants"), list) or not base["plants"]:
-                base["plants"] = create_default_data(now)["plants"]
+            if not isinstance(base.get("plants"), list):
+                base["plants"] = []
             core_migration = not bool(loaded.get("core_three_v1"))
             id_remap: dict[str, str] = {}
             source_plants = list(base["plants"])
@@ -1034,8 +1124,6 @@ class GardenStore:
                     ]
                     plant["planted_at"] = min(history_stamps) if history_stamps else str(plant.get("last_environment_at") or legacy_stamp)
                 normalized_plants.append(plant)
-            if not normalized_plants:
-                normalized_plants = create_default_data(now)["plants"]
             for plant in normalized_plants:
                 plant["species_id"] = species_identifier(str(plant.get("species_id") or plant.get("species", "Green plant")))
                 canonical_name = CORE_SPECIES_NAMES.get(plant["species_id"])
@@ -1054,12 +1142,12 @@ class GardenStore:
                 saved_selected = id_remap.get(str(saved_selected), str(saved_selected))
             base["selected_plant_id"] = saved_selected
             if base["selected_plant_id"] not in valid_ids:
-                base["selected_plant_id"] = next((plant["id"] for plant in normalized_plants if plant.get("species_id") == "aloe_vera"), normalized_plants[0]["id"])
-            saved_filter = str(loaded.get("reminder_filter_id") or base["selected_plant_id"])
+                base["selected_plant_id"] = next((plant["id"] for plant in normalized_plants if plant.get("species_id") == "aloe_vera"), normalized_plants[0]["id"] if normalized_plants else None)
+            saved_filter = str(loaded.get("reminder_filter_id") or base["selected_plant_id"] or "all")
             if saved_filter != "all":
                 saved_filter = id_remap.get(saved_filter, saved_filter)
                 if saved_filter not in valid_ids:
-                    saved_filter = str(base["selected_plant_id"])
+                    saved_filter = str(base["selected_plant_id"] or "all")
             base["reminder_filter_id"] = saved_filter
             if not isinstance(base.get("reminders"), list):
                 base["reminders"] = []
@@ -1356,7 +1444,7 @@ def plant_sprite(plant: dict[str, Any], width: int, height: int) -> ft.Image:
     )
 
 
-def main(page: ft.Page) -> None:
+def _build_app(page: ft.Page) -> None:
     page.title = "Greeny Lab — My Cozy Garden"
     page.padding = 0
     page.bgcolor = "#F3F7F1"
@@ -1381,7 +1469,7 @@ def main(page: ft.Page) -> None:
     data["weather_location"] = resolve_saved_city(data.get("weather_location"))
     current_tab = 0
     active_plant_id: str | None = None
-    reminder_filter_id = str(data.get("reminder_filter_id") or data.get("selected_plant_id", "all"))
+    reminder_filter_id = str(data.get("reminder_filter_id") or data.get("selected_plant_id") or "all")
     selected_sample: str | None = None
     selected_image: bytes | None = None
     selected_image_name = ""
@@ -1424,6 +1512,18 @@ def main(page: ft.Page) -> None:
         found = next((plant for plant in data["plants"] if plant.get("id") == wanted), None)
         if found:
             return found
+        if not data["plants"]:
+            return {
+                "id": "__empty_garden__",
+                "name": "your first plant",
+                "species": "Plant",
+                "category": "potted",
+                "water": 0,
+                "sun": 0,
+                "sunlight_hours": 0,
+                "sunlight_need_hours": 5,
+                "care_actions": 0,
+            }
         data["selected_plant_id"] = data["plants"][0]["id"]
         return data["plants"][0]
 
@@ -1583,7 +1683,7 @@ def main(page: ft.Page) -> None:
                 plant["sun"] = round(clamp(forecast_hours / required_hours * 100, 0, 100), 1)
             plant["last_environment_at"] = now.isoformat()
 
-        if forecast_hours is not None and "sunshine_seeker" not in data["unlocked_badges"]:
+        if data["plants"] and forecast_hours is not None and "sunshine_seeker" not in data["unlocked_badges"]:
             data["unlocked_badges"].append("sunshine_seeker")
 
         if data.get("last_quest_date") != today:
@@ -1661,6 +1761,9 @@ def main(page: ft.Page) -> None:
     def complete_micro_quest(quest_id: str) -> None:
         quest = next((item for item in QUESTS if item["id"] == quest_id), None)
         if not quest or data["daily_quests"].get(quest_id):
+            return
+        if not data["plants"]:
+            show_snack("Add your first plant before starting care quests.", color="#496A80")
             return
         plant = get_plant()
         action_names = {"garden_visit": "Garden", "soil_check": "Soil check", "leaf_dust": "Leaf check"}
@@ -2151,7 +2254,7 @@ def main(page: ft.Page) -> None:
                 continue
             custom.append(reminder)
         auto = []
-        plants = data.get("plants", []) if target_id == "all" else [get_plant(target_id)]
+        plants = data.get("plants", []) if target_id == "all" else ([get_plant(target_id)] if data.get("plants") else [])
         for plant in plants:
             auto.extend(recommended_reminders(plant))
         return [*custom, *auto]
@@ -2418,17 +2521,39 @@ def main(page: ft.Page) -> None:
                 lightning_flash,
                 *yard_extras,
                 ft.Container(right=8, top=12, width=102, height=36, bgcolor="#F5FFFFFF", border=ft.Border.all(1, "#FFFFFFB8"), border_radius=14, padding=ft.Padding.symmetric(horizontal=2, vertical=1), content=preview_toggle),
+                *([
+                    ft.Container(
+                        left=0, right=0, top=168,
+                        alignment=ft.Alignment.TOP_CENTER,
+                        content=ft.Column([
+                            ft.Container(
+                                width=76,
+                                height=76,
+                                border_radius=26,
+                                bgcolor="#F8FFFFFF",
+                                border=ft.Border.all(2, "#B8D9B5"),
+                                shadow=ft.BoxShadow(blur_radius=12, color="#2E7D3220", offset=(0, 4)),
+                                alignment=ft.Alignment.CENTER,
+                                ink=True,
+                                tooltip="Open AI Scan to add a plant",
+                                on_click=lambda e: navigate_to(2),
+                                content=ft.Icon(ft.Icons.ADD_ROUNDED, color=GREEN, size=40),
+                            ),
+                            text("Add a plant", 14, DEEP_GREEN, True),
+                        ], spacing=7, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                    )
+                ] if not plants else []),
                 *positioned_plants,
             ]),
         )
         controls.append(ft.Column([
-            ft.Row([text("Your garden", 17, DEEP_GREEN, True), app_button("+ Add plant", lambda e: add_plant_dialog(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color="#89521D")], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Row([text("Your garden", 17, DEEP_GREEN, True), app_button("+ Add plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color="#89521D")], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             yard,
             ft.Row([
                 text(f"{len(data['plants'])} plants", 12, GREEN, True),
                 text(f"Dew Drops: {data.get('dew_drops', 0)}", 12, BLUE, True),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-            text(weather_tip(get_plant()), 11, "#52766A", max_lines=2),
+            text(weather_tip(get_plant()) if data["plants"] else "Choose your first plant to start a growing journey.", 11, "#52766A", max_lines=2),
             ft.Row([
                 text(f"{clock_now().strftime('%A, %b %d · %H:%M')}", 10, MUTED),
                 app_button("Fast-forward +6 hours", lambda e: fast_forward(), bgcolor="#F1F4ED", color=DEEP_GREEN),
@@ -3268,10 +3393,42 @@ def main(page: ft.Page) -> None:
 
     def pets_screen() -> ft.Control:
         sync_environment()
+        pets_heading = text("Pets", 27, DEEP_GREEN, True)
+        if not data["plants"]:
+            add_button = app_button(
+                "Add a plant",
+                lambda e: navigate_to(2),
+                icon=ft.Icons.ADD_CIRCLE_OUTLINE,
+                bgcolor=GREEN,
+                color=WHITE,
+            )
+            add_button.width = 220
+            add_button.height = 52
+            return ft.Column([
+                pets_heading,
+                ft.Container(
+                    height=170,
+                    padding=16,
+                    bgcolor="#F9FBF9",
+                    border=ft.Border.all(1, "#E5EEE4"),
+                    border_radius=22,
+                    content=ft.Column([
+                        ft.Icon(ft.Icons.SPA_OUTLINED, color=GREEN, size=32),
+                        text("Your plant list is empty", 16, DEEP_GREEN, True, align=ft.TextAlign.CENTER),
+                        text("Add a plant to start your garden.", 12, MUTED, align=ft.TextAlign.CENTER),
+                    ], tight=True, spacing=8, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                ),
+                ft.Container(height=64, alignment=ft.Alignment.CENTER, content=add_button),
+            ], spacing=12, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        add_plant_button = ft.Row(
+            [app_button("Add a plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE)],
+            alignment=ft.MainAxisAlignment.CENTER,
+        )
         profile_list = ft.Column(
             controls=[
+                pets_heading,
                 *(pet_profile_card(plant) for plant in data["plants"]),
-                app_button("Add plant", lambda e: navigate_to(2), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor=GREEN, color=WHITE, expand=True),
+                add_plant_button,
             ],
             spacing=10,
             scroll=ft.ScrollMode.AUTO,
@@ -3297,7 +3454,7 @@ def main(page: ft.Page) -> None:
         complete = bool(data["daily_quests"].get(quest["id"]))
         action = lambda e, qid=quest["id"]: complete_micro_quest(qid)
         label = "Done ✓" if complete else quest.get("action", "Do it")
-        disabled = complete
+        disabled = complete or (not data["plants"] and quest.get("id") != "garden_visit")
         return panel(ft.Row([
             ft.Container(width=42, height=42, bgcolor="#EFF5E9", border_radius=14, alignment=ft.Alignment.CENTER, content=text(quest["icon"], 21)),
             ft.Column([
@@ -3362,7 +3519,7 @@ def main(page: ft.Page) -> None:
         filter_options = [ft.DropdownOption(key="all", text="All plants")]
         filter_options.extend(ft.DropdownOption(key=str(plant["id"]), text=str(plant.get("name", plant.get("species", "Plant")))) for plant in data["plants"])
         filter_field = ft.Dropdown(
-            label="Reminders for", value=reminder_filter_id if reminder_filter_id == "all" or any(str(plant.get("id")) == reminder_filter_id for plant in data["plants"]) else str(data.get("selected_plant_id")),
+            label="Reminders for", value=reminder_filter_id if reminder_filter_id == "all" or any(str(plant.get("id")) == reminder_filter_id for plant in data["plants"]) else str(data.get("selected_plant_id") or "all"),
             options=filter_options, on_select=change_reminder_filter,
             border_color="#DDE8D8", focused_border_color=GREEN, filled=True, fill_color=WHITE,
         )
@@ -3611,8 +3768,8 @@ def main(page: ft.Page) -> None:
         return card
 
     def scanner_screen() -> ft.Control:
-        target_plant = get_plant()
-        controls: list[ft.Control] = [screen_heading("Look closely, little detective", "AI Scan 🔍", f"Scan target: {target_plant.get('name', 'your plant')} · discoveries stay in your history.")]
+        target_label = f"Scan target: {get_plant().get('name', 'your plant')} · discoveries stay in your history." if data["plants"] else "Scan or add your first plant to begin your collection."
+        controls: list[ft.Control] = [screen_heading("Look closely, little detective", "AI Scan 🔍", target_label)]
         controls.append(ft.Container(
             content=ft.Row([
                 ft.Container(width=48, height=48, bgcolor=WHITE, border_radius=16, alignment=ft.Alignment.CENTER,
@@ -3827,6 +3984,9 @@ def main(page: ft.Page) -> None:
         starting_water: float | None = None,
         show_feedback: bool = True,
     ) -> str | None:
+        if not data["plants"]:
+            show_snack("Add a plant before starting a care action.", color="#496A80")
+            return None
         sync_environment()
         plant = get_plant(plant_id)
         old_water = float(plant.get("water", 0))
@@ -4026,7 +4186,7 @@ def main(page: ft.Page) -> None:
             targets = list(data["plants"])
             reminder["last_done"] = today_text
         else:
-            targets = [get_plant()]
+            targets = [get_plant()] if data["plants"] else []
             reminder["last_done"] = today_text
         if not reminder.get("auto"):
             interval_days = {"daily": 1, "every2": 2, "every14": 14, "every30": 30, "weekends": 7}.get(str(reminder.get("repeat")))
@@ -4702,7 +4862,7 @@ def main(page: ft.Page) -> None:
             ft.DropdownOption(key="weekends", text="Weekends"),
             ft.DropdownOption(key="once", text="Once"),
         ])
-        linked_plant = get_plant()
+        linked_plant = get_plant() if data["plants"] else None
 
         def save_reminder(e: Any) -> None:
             title_value = (title_field.value or "").strip()
@@ -4728,8 +4888,8 @@ def main(page: ft.Page) -> None:
                 "title": title_value,
                 "time": time_value,
                 "repeat": repeat_field.value or "daily",
-                "target": "selected",
-                "plant_id": str(linked_plant["id"]),
+                "target": "selected" if linked_plant else "all",
+                "plant_id": str(linked_plant["id"]) if linked_plant else None,
                 "enabled": True,
                 "created": clock_now().date().isoformat(),
                 "due_date": (due_date_field.value or "").strip(),
@@ -4743,7 +4903,7 @@ def main(page: ft.Page) -> None:
 
         page.show_dialog(ft.AlertDialog(
             modal=True,
-            title=text(f"Add a reminder for {linked_plant.get('name', 'your plant')}", 20, DEEP_GREEN, True),
+            title=text(f"Add a reminder for {linked_plant.get('name', 'your garden') if linked_plant else 'your garden'}", 20, DEEP_GREEN, True),
             content=ft.Column([title_field, time_field, due_date_field, repeat_field], tight=True, spacing=9, scroll=ft.ScrollMode.AUTO, height=380),
             actions=[app_button("Save reminder", save_reminder), app_button("Cancel", lambda e: page.pop_dialog(), bgcolor="#E9EFE6", color=DEEP_GREEN)],
             actions_alignment=ft.MainAxisAlignment.END,
@@ -4775,6 +4935,107 @@ def main(page: ft.Page) -> None:
     page.run_task(weather_refresh_loop)
     page.run_task(weather_scene_loop)
     page.run_task(precipitation_animation_loop)
+
+
+def main(page: ft.Page) -> None:
+    """Render a fresh login form for every new Flet page session."""
+    page.title = "Greeny Lab — Log in"
+    page.padding = 0
+    page.bgcolor = "#F3F7F1"
+    page.theme = ft.Theme(
+        color_scheme_seed=GREEN,
+        font_family="Trebuchet MS",
+        use_material3=True,
+        visual_density=ft.VisualDensity.COMFORTABLE,
+    )
+    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
+    page.spacing = 0
+    try:
+        page.window.width = 430
+        page.window.height = 840
+        page.window.min_width = 360
+        page.window.min_height = 560
+    except (AttributeError, TypeError):
+        pass
+
+    users = UserStore()
+    username_field = ft.TextField(
+        label="Username or email",
+        hint_text="Username or mail",
+        prefix_icon=ft.Icons.PERSON_OUTLINE,
+        capitalization=ft.TextCapitalization.NONE,
+        color=INK,
+        text_style=ft.TextStyle(size=16, color=INK, weight=ft.FontWeight.W_600),
+        hint_style=ft.TextStyle(size=14, color="#68766A"),
+        label_style=ft.TextStyle(color=DEEP_GREEN),
+        autofocus=True,
+        border={
+            ft.ControlState.DEFAULT: ft.OutlineInputBorder(side=ft.BorderSide(color="#DDE8D8")),
+            ft.ControlState.FOCUSED: ft.OutlineInputBorder(side=ft.BorderSide(color=GREEN, width=2)),
+        },
+        filled=True,
+        fill_color=WHITE,
+    )
+    password_field = ft.TextField(
+        label="Password",
+        prefix_icon=ft.Icons.LOCK_OUTLINE,
+        password=True,
+        can_reveal_password=True,
+        on_submit=lambda e: login(e),
+        color=INK,
+        text_style=ft.TextStyle(size=16, color=INK, weight=ft.FontWeight.W_600),
+        label_style=ft.TextStyle(color=DEEP_GREEN),
+        border={
+            ft.ControlState.DEFAULT: ft.OutlineInputBorder(side=ft.BorderSide(color="#DDE8D8")),
+            ft.ControlState.FOCUSED: ft.OutlineInputBorder(side=ft.BorderSide(color=GREEN, width=2)),
+        },
+        filled=True,
+        fill_color=WHITE,
+    )
+    error_message = ft.Text("", size=12, color=RED, visible=False)
+
+    def login(e: Any = None) -> None:
+        if users.verify(username_field.value or "", password_field.value or ""):
+            page.clean()
+            _build_app(page)
+            return
+        error_message.value = "Username or password is incorrect. Please try again."
+        error_message.visible = True
+        password_field.value = ""
+        page.update()
+
+    username_field.on_submit = login
+    login_card = ft.Container(
+        width=390,
+        padding=24,
+        border_radius=28,
+        bgcolor=WHITE,
+        border=ft.Border.all(1, "#E5EDE2"),
+        shadow=ft.BoxShadow(blur_radius=22, color="#183C291A", offset=(0, 8)),
+        content=ft.Column([
+            ft.Container(
+                width=62,
+                height=62,
+                border_radius=22,
+                bgcolor="#E8F5E9",
+                alignment=ft.Alignment.CENTER,
+                content=ft.Icon(ft.Icons.SPA_ROUNDED, color=GREEN, size=32),
+            ),
+            ft.Text("Greeny Lab", size=28, weight=ft.FontWeight.BOLD, color=DEEP_GREEN),
+            ft.Text("Log in to your garden", size=14, color=MUTED),
+            username_field,
+            password_field,
+            error_message,
+            app_button("Log in", login, icon=ft.Icons.LOGIN_ROUNDED, bgcolor=GREEN, color=WHITE, expand=True),
+        ], spacing=13, horizontal_alignment=ft.CrossAxisAlignment.STRETCH),
+    )
+    page.add(ft.Container(
+        expand=True,
+        width=float("inf"),
+        alignment=ft.Alignment.CENTER,
+        padding=20,
+        content=ft.Column([login_card], alignment=ft.MainAxisAlignment.CENTER, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+    ))
 
 
 
