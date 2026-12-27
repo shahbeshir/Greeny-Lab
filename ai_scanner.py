@@ -11,7 +11,6 @@ import io
 import os
 from pathlib import Path
 from typing import Any
-
 try:
     from google import genai
     from google.genai import types
@@ -55,6 +54,32 @@ class InvalidImageError(PlantScanError):
 
 class GeminiRequestError(PlantScanError):
     """Raised for network, API, or invalid model response errors."""
+
+
+def load_gemini_api_key() -> str:
+    """Load a non-empty key from the process environment, .env, or .env.api."""
+    current = os.getenv("GEMINI_API_KEY", "").strip()
+    if current:
+        return current
+    try:
+        from dotenv import dotenv_values
+    except ImportError:
+        return ""
+
+    app_dir = Path(__file__).resolve().parent
+    for filename in (".env", ".env.api"):
+        try:
+            values = dotenv_values(app_dir / filename)
+        except (OSError, UnicodeError):
+            continue
+        candidate = str(values.get("GEMINI_API_KEY") or "").strip()
+        if candidate:
+            os.environ["GEMINI_API_KEY"] = candidate
+            return candidate
+    return ""
+
+
+load_gemini_api_key()
 
 
 if BaseModel is not None and Field is not None:
@@ -119,9 +144,9 @@ def _validated_result(raw_json: str) -> dict[str, Any]:
     payload["tip"] = " ".join(str(payload.get("tip", "")).split())[:240]
     payload["confidence"] = max(0.0, min(1.0, float(payload.get("confidence", 0.0))))
     if not payload["health_status"]:
-        payload["health_status"] = "\u015e\u0259kild\u0259 bitkinin v\u0259ziyy\u0259tini yoxlamaq \u00fc\u00e7\u00fcn kifay\u0259t q\u0259d\u0259r detal g\u00f6r\u00fcnm\u00fcr."
+        payload["health_status"] = "The photo does not show enough detail to assess the plant."
     if not payload["tip"]:
-        payload["tip"] = "Yarpaqlar\u0131 v\u0259 g\u00f6vd\u0259ni daha yax\u0131ndan, i\u015f\u0131ql\u0131 yerd\u0259 \u00e7\u0259k."
+        payload["tip"] = "Take a bright, close photo of the leaves and stem."
     return payload
 
 
@@ -131,15 +156,9 @@ def scan_image(image: bytes | str | Path, *, api_key: str | None = None) -> dict
     `image` may be Flet-uploaded bytes or a local path for desktop scripts.
     The API key is read only when a scan starts and is never persisted.
     """
-    from dotenv import load_dotenv
-    _base = Path(__file__).resolve().parent
-    load_dotenv(_base / ".env.api")
-    load_dotenv(_base / ".env")
-    key = (api_key or os.getenv("GEMINI_API_KEY", "")).strip()
+    key = (api_key or load_gemini_api_key()).strip()
     if not key:
-        raise MissingAPIKeyError(
-            "Gemini foto tan\\u0131ma haz\\u0131r deyil. GEMINI_API_KEY \\u0259lav\\u0259 et v\\u0259 ya oflayn qulluq b\\u0259l\\u0259d\\u00e7isind\\u0259n istifad\\u0259 et.".encode("ascii").decode("unicode_escape")
-        )
+        raise MissingAPIKeyError("Gemini photo recognition is unavailable. Set GEMINI_API_KEY or use the offline plant guide.")
     if genai is None or types is None or BaseModel is None:
         raise ScannerUnavailableError("Gemini scanner packages are missing. Install requirements.txt and try again.")
 
@@ -151,18 +170,14 @@ def scan_image(image: bytes | str | Path, *, api_key: str | None = None) -> dict
         raise InvalidImageError("We couldn't read that photo. Please choose a JPG or PNG image.")
     optimized_image = prepare_image(image_bytes)
 
-    prompt = """Bu \\u015f\\u0259kli diqq\\u0259tl\\u0259 analiz et. Greeny Lab yaln\\u0131z bu 3 bitkini tan\\u0131y\\u0131r:
-- Aloe Vera (Aloye)
-- Tomato (Pomidor)
-- Rose (Q\\u0131z\\u0131lg\\u00fcl)
-
-\\u015e\\u0259kild\\u0259 bu \\u00fc\\u00e7 bitkid\\u0259n biri ayd\\u0131n g\\u00f6r\\u00fcn\\u00fcrs\\u0259 is_valid=true et v\\u0259 name sah\\u0259sind\\u0259 uy\\u011fun ad\\u0131 yaz.
-Ba\\u015fqa bitkidirs\\u0259, bitki yoxdursa v\\u0259 ya \\u015f\\u0259kil bulan\\u0131qd\\u0131rsa is_valid=false et v\\u0259 name sah\\u0259sin\\u0259 Nam\\u0259lum yaz.
-confidence 0.0 il\\u0259 1.0 aras\\u0131nda olsun; d\\u0259qiq tan\\u0131mad\\u0131qda 0.65-d\\u0259n a\\u015fa\\u011f\\u0131 ver.
-health_status sah\\u0259sind\\u0259 yaln\\u0131z g\\u00f6r\\u00fcn\\u0259n \\u0259lam\\u0259tl\\u0259ri q\\u0131sa v\\u0259 ehtiyatl\\u0131 \\u015f\\u0259kild\\u0259 Az\\u0259rbaycan dilind\\u0259 yaz; \\u015f\\u0259kil bitkinin tam sa\\u011flam oldu\\u011funu s\\u00fcb\\u00fct etmir.
-tip sah\\u0259sind\\u0259 bir q\\u0131sa, t\\u0259hl\\u00fck\\u0259siz v\\u0259 u\\u015faqlar \\u00fc\\u00e7\\u00fcn uy\\u011fun qulluq t\\u00f6vsiy\\u0259si ver.
-Kimy\\u0259vi madd\\u0259, iti al\\u0259t, bitkini dadmaq v\\u0259 ya b\\u00f6y\\u00fcks\\u00fcz t\\u0259hl\\u00fck\\u0259li i\\u015f g\\u00f6rm\\u0259yi t\\u00f6vsiy\\u0259 etm\\u0259.
-Yaln\\u0131z t\\u0259l\\u0259b olunan JSON sah\\u0259l\\u0259rini qaytar.""".encode("ascii").decode("unicode_escape")
+    prompt = """Analyze the photo carefully. Greeny Lab supports only these plants: Aloe vera, Tomato, and Rose.
+Set is_valid to true only when one of those three plants is clearly visible. Use the matching English name in name.
+If the image is not one of those plants, is not a plant, or is too blurry, set is_valid to false and name to Unknown.
+Set confidence to a number from 0.0 to 1.0. Use a value below 0.65 when identification is uncertain.
+Write health_status as one short, cautious English sentence describing visible clues only. A photo cannot prove that a plant is fully healthy.
+Write tip as one short, safe, actionable English care suggestion for a child.
+Never recommend chemicals, sharp tools, tasting plants, or unsafe tasks without an adult.
+Return only the requested JSON fields."""
 
     try:
         client = genai.Client(api_key=key)

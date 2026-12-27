@@ -26,6 +26,7 @@ from ai_scanner import (
     PlantScanError,
     ScannerUnavailableError,
     load_gemini_api_key,
+    prepare_image,
     scan_image,
 )
 
@@ -420,7 +421,7 @@ BOTANICAL_DATABASE: dict[str, dict[str, Any]] = {
 
 
 def species_identifier(species: str) -> str:
-    folded = str(species or "").casefold().translate(str.maketrans({"ı": "i", "ə": "e", "ş": "s", "ç": "c", "ğ": "g", "ö": "o", "ü": "u"}))
+    folded = (str(species or "").casefold()).translate(str.maketrans({chr(305): "i", chr(601): "e", chr(351): "s", chr(231): "c", chr(287): "g", chr(246): "o", chr(252): "u"}))
     normalized = re.sub(r"[^a-z0-9]+", "_", folded).strip("_")
     words = set(normalized.split("_"))
     if words.intersection({"aloe", "aloye"}):
@@ -430,6 +431,21 @@ def species_identifier(species: str) -> str:
     if words.intersection({"rose", "roses", "rosa", "qizilgul"}) or "qizil_gul" in normalized:
         return "rose"
     return normalized or "green_plant"
+
+
+CORE_SPECIES_NAMES = {"aloe_vera": "Aloe Vera", "tomato": "Tomato", "rose": "Rose"}
+
+
+def canonical_core_species_name(value: str) -> str | None:
+    return CORE_SPECIES_NAMES.get(species_identifier(value))
+
+
+def english_saved_copy(value: Any, fallback: str, limit: int = 280) -> str:
+    """Keep app-generated text from older localized saves in the English UI."""
+    result = " ".join(str(value or fallback).split())[:limit]
+    if any(character.isalpha() and ord(character) > 127 for character in result):
+        return fallback
+    return result or fallback
 
 
 def generic_growth_stages(plant: dict[str, Any]) -> list[dict[str, Any]]:
@@ -443,12 +459,12 @@ def generic_growth_stages(plant: dict[str, Any]) -> list[dict[str, Any]]:
         [
             ("Keep a care rhythm", "Check water and light regularly for this plant.", "Small, steady care supports growth.", "Use the plant's own care bars."),
             ("Turn or check the leaves", "Inspect the whole plant and turn its pot if it leans toward light.", "Even light can help balanced growth.", "Move heavy pots with an adult."),
-            ("Notice new growth", "Look for a new leaf, shoot, or flower.", "Growth is a sign your care is helping.", "Take a journal snapshot if you like."),
+            ("Notice new growth", "Look for a new leaf, shoot, or flower.", "Growth is a sign your care is helping.", "Save a growth snapshot if you like."),
         ],
         [
             ("Review its growing spot", "Check whether the plant still has enough room, light, and drainage.", "Needs can change as plants grow.", "Ask an adult before repotting."),
             ("Check for leaf changes", "Inspect the plant gently for healthy new growth and any unusual spots.", "A quick look can catch changes early.", "Do not use treatments without an adult."),
-            ("Celebrate a milestone", "Take a close look and record what has changed since it joined your garden.", "A scan helps compare its growth story.", "Keep the photo in its plant journal."),
+            ("Celebrate a milestone", "Take a close look and record what has changed since it joined your garden.", "A scan helps compare its growth story.", "Keep the photo with its growth notes."),
         ],
     )
     result = []
@@ -557,32 +573,32 @@ def initialize_care_path(plant: dict[str, Any], database: dict[str, Any] | None 
         plant["auto_reminder_enabled"] = {}
 
 REFERENCE_PLANTS = [
-    {"id": "starter-aloe", "species": "Aloe vera", "name": "Aloye", "category": "potted", "species_id": "aloe_vera"},
-    {"id": "starter-tomato", "species": "Tomato", "name": "Pomidor", "category": "herb", "species_id": "tomato"},
-    {"id": "starter-rose", "species": "Rose", "name": "Qızılgül", "category": "flower", "species_id": "rose"},
+    {"id": "starter-aloe", "species": "Aloe vera", "name": "Aloe Vera", "category": "potted", "species_id": "aloe_vera"},
+    {"id": "starter-tomato", "species": "Tomato", "name": "Tomato", "category": "herb", "species_id": "tomato"},
+    {"id": "starter-rose", "species": "Rose", "name": "Rose", "category": "flower", "species_id": "rose"},
 ]
 
 AZERBAIJAN_CITIES: dict[str, dict[str, Any]] = {
-    "baku": {"name": "Bakı", "latitude": 40.4093, "longitude": 49.8671, "aliases": ["baki", "baku"]},
-    "ganja": {"name": "Gəncə", "latitude": 40.6828, "longitude": 46.3606, "aliases": ["gence", "ganja"]},
-    "sumqayit": {"name": "Sumqayıt", "latitude": 40.5855, "longitude": 49.6317, "aliases": ["sumqayit", "sumgait"]},
-    "mingachevir": {"name": "Mingəçevir", "latitude": 40.7703, "longitude": 47.0496, "aliases": ["mingacevir", "mingachevir"]},
-    "lankaran": {"name": "Lənkəran", "latitude": 38.7543, "longitude": 48.8506, "aliases": ["lenkeran", "lankaran"]},
-    "sheki": {"name": "Şəki", "latitude": 41.1919, "longitude": 47.1706, "aliases": ["seki", "sheki"]},
-    "gabala": {"name": "Qəbələ", "latitude": 40.9814, "longitude": 47.8458, "aliases": ["qebele", "gabala"]},
+    "baku": {"name": "Baku", "latitude": 40.4093, "longitude": 49.8671, "aliases": ["baku"]},
+    "ganja": {"name": "Ganja", "latitude": 40.6828, "longitude": 46.3606, "aliases": ["ganja"]},
+    "sumqayit": {"name": "Sumqayit", "latitude": 40.5855, "longitude": 49.6317, "aliases": ["sumqayit", "sumgait"]},
+    "mingachevir": {"name": "Mingachevir", "latitude": 40.7703, "longitude": 47.0496, "aliases": ["mingachevir"]},
+    "lankaran": {"name": "Lankaran", "latitude": 38.7543, "longitude": 48.8506, "aliases": ["lankaran"]},
+    "sheki": {"name": "Sheki", "latitude": 41.1919, "longitude": 47.1706, "aliases": ["sheki"]},
+    "gabala": {"name": "Gabala", "latitude": 40.9814, "longitude": 47.8458, "aliases": ["gabala"]},
     "quba": {"name": "Quba", "latitude": 41.3611, "longitude": 48.5134, "aliases": ["quba", "guba"]},
-    "shamakhi": {"name": "Şamaxı", "latitude": 40.6314, "longitude": 48.6414, "aliases": ["samaxi", "shamaxi", "shamakhi"]},
-    "nakhchivan": {"name": "Naxçıvan", "latitude": 39.2089, "longitude": 45.4122, "aliases": ["naxcivan", "nakhchivan"]},
-    "shusha": {"name": "Şuşa", "latitude": 39.7601, "longitude": 46.7501, "aliases": ["susa", "shusha"]},
-    "khankendi": {"name": "Xankəndi", "latitude": 39.8177, "longitude": 46.7528, "aliases": ["xankendi", "khankendi"]},
-    "khachmaz": {"name": "Xaçmaz", "latitude": 41.4635, "longitude": 48.8060, "aliases": ["xacmaz", "khachmaz"]},
+    "shamakhi": {"name": "Shamakhi", "latitude": 40.6314, "longitude": 48.6414, "aliases": ["shamakhi"]},
+    "nakhchivan": {"name": "Nakhchivan", "latitude": 39.2089, "longitude": 45.4122, "aliases": ["nakhchivan"]},
+    "shusha": {"name": "Shusha", "latitude": 39.7601, "longitude": 46.7501, "aliases": ["shusha"]},
+    "khankendi": {"name": "Khankendi", "latitude": 39.8177, "longitude": 46.7528, "aliases": ["khankendi"]},
+    "khachmaz": {"name": "Khachmaz", "latitude": 41.4635, "longitude": 48.8060, "aliases": ["khachmaz"]},
     "zaqatala": {"name": "Zaqatala", "latitude": 41.6316, "longitude": 46.6448, "aliases": ["zaqatala"]},
-    "shirvan": {"name": "Şirvan", "latitude": 39.9378, "longitude": 48.9290, "aliases": ["sirvan", "shirvan"]},
-    "yevlakh": {"name": "Yevlax", "latitude": 40.6183, "longitude": 47.1501, "aliases": ["yevlax", "yevlakh"]},
-    "masalli": {"name": "Masallı", "latitude": 39.0353, "longitude": 48.6654, "aliases": ["masalli"]},
-    "qusar": {"name": "Qusar", "latitude": 41.4275, "longitude": 48.4302, "aliases": ["qusar", "qusary"]},
+    "shirvan": {"name": "Shirvan", "latitude": 39.9378, "longitude": 48.9290, "aliases": ["shirvan"]},
+    "yevlakh": {"name": "Yevlakh", "latitude": 40.6183, "longitude": 47.1501, "aliases": ["yevlakh"]},
+    "masalli": {"name": "Masalli", "latitude": 39.0353, "longitude": 48.6654, "aliases": ["masalli"]},
+    "qusar": {"name": "Gusar", "latitude": 41.4275, "longitude": 48.4302, "aliases": ["gusar"]},
 }
-DEFAULT_LOCATION = {"city_id": "baku", "name": "Bakı", "latitude": 40.4093, "longitude": 49.8671, "timezone": "Asia/Baku"}
+DEFAULT_LOCATION = {"city_id": "baku", "name": "Baku", "latitude": 40.4093, "longitude": 49.8671, "timezone": "Asia/Baku"}
 DEFAULT_WEATHER: dict[str, Any] = {
     "temperature": None,
     "wind_speed": None,
@@ -606,7 +622,7 @@ DEFAULT_WEATHER: dict[str, Any] = {
 
 
 def city_search_key(value: str) -> str:
-    folded = (value or "").casefold().translate(str.maketrans({"ı": "i", "ə": "e", "ş": "s", "ç": "c", "ğ": "g", "ö": "o", "ü": "u"}))
+    folded = ((value or "").casefold()).translate(str.maketrans({chr(305): "i", chr(601): "e", chr(351): "s", chr(231): "c", chr(287): "g", chr(246): "o", chr(252): "u"}))
     return " ".join(folded.split())
 
 
@@ -1021,7 +1037,12 @@ class GardenStore:
             if not normalized_plants:
                 normalized_plants = create_default_data(now)["plants"]
             for plant in normalized_plants:
-                plant["species_id"] = species_identifier(f"{plant.get('species', 'Green plant')} {plant.get('name', '')}")
+                plant["species_id"] = species_identifier(str(plant.get("species_id") or plant.get("species", "Green plant")))
+                canonical_name = CORE_SPECIES_NAMES.get(plant["species_id"])
+                if canonical_name:
+                    plant["species"] = canonical_name
+                    if species_identifier(str(plant.get("name", ""))) == plant["species_id"]:
+                        plant["name"] = canonical_name
                 ensure_species_profile(base["species_database"], plant)
                 initialize_care_path(plant, base["species_database"])
             base["reference_garden_v1"] = True
@@ -1071,10 +1092,11 @@ class GardenStore:
             loaded_quests = loaded_quests if isinstance(loaded_quests, dict) else {}
             base["daily_quests"] = {quest["id"]: bool(loaded_quests.get(quest["id"], False)) for quest in QUESTS}
             discovered = loaded.get("discovered_plants", [])
-            base["discovered_plants"] = list(dict.fromkeys(str(item) for item in discovered if item))[:20] if isinstance(discovered, list) else []
+            discovered_names = [canonical_core_species_name(str(item)) or str(item) for item in discovered if item] if isinstance(discovered, list) else []
+            base["discovered_plants"] = list(dict.fromkeys(discovered_names))[:20]
             saved_cards = loaded.get("plant_cards", [])
             base["plant_cards"] = [
-                {"species": str(item.get("species", "Mystery plant")), "difficulty": str(item.get("difficulty", "Gentle")), "fact": str(item.get("fact", "Every plant has its own way of growing."))}
+                {"species": canonical_core_species_name(str(item.get("species", "Mystery plant"))) or str(item.get("species", "Mystery plant")), "difficulty": english_saved_copy(item.get("difficulty"), "Growing - two stars", 48), "fact": english_saved_copy(item.get("fact"), "Every plant has its own way of growing.")}
                 for item in saved_cards if isinstance(item, dict)
             ][:20] if isinstance(saved_cards, list) else []
             history = loaded.get("scan_history", [])
@@ -1084,19 +1106,31 @@ class GardenStore:
                     if not isinstance(item, dict) or not str(item.get("species", "")).strip():
                         continue
                     species = str(item.get("species", "Mystery plant"))[:100]
+                    canonical_name = canonical_core_species_name(species)
+                    if canonical_name:
+                        species = canonical_name
+                    history_name = str(item.get("name") or species.split()[0])[:48]
+                    if canonical_name and canonical_core_species_name(history_name) == canonical_name:
+                        history_name = canonical_name
                     category = item.get("category") if item.get("category") in CATEGORY_LABELS else category_for_species(species)
                     normalized_history.append({
                         "id": str(item.get("id") or uuid.uuid4().hex[:12]),
-                        "name": str(item.get("name") or species.split()[0])[:48],
+                        "scan_id": str(item.get("scan_id") or item.get("id") or uuid.uuid4().hex[:12]),
+                        "name": history_name,
                         "species": species,
+                        "species_id": species_identifier(str(item.get("species_id") or species)),
                         "category": category,
                         "scanned_at": str(item.get("scanned_at") or "")[:40],
-                        "fact": str(item.get("fact") or "A new plant discovered in the garden.")[:280],
-                        "diagnosis": str(item.get("diagnosis") or "Plant clues collected.")[:280],
-                        "mission": str(item.get("mission") or "Keep observing its leaves.")[:280],
-                        "difficulty": str(item.get("difficulty") or "Growing · ★★")[:48],
-                        "health_note": str(item.get("health_note") or item.get("diagnosis") or "Plant clues collected.")[:280],
-                        "care_tip": str(item.get("care_tip") or item.get("mission") or "Keep observing its leaves.")[:280],
+                        "source": str(item.get("source") or ("Gemini Vision" if isinstance(item.get("confidence"), int) else "Offline plant guide")),
+                        "pet_id": str(item.get("pet_id") or ""),
+                        "pet_name": str(item.get("pet_name") or "")[:48],
+                        "image_data": str(item.get("image_data") or "")[:2_000_000],
+                        "fact": english_saved_copy(item.get("fact"), "A new plant discovered in the garden."),
+                        "diagnosis": english_saved_copy(item.get("diagnosis"), "Plant clues collected."),
+                        "mission": english_saved_copy(item.get("mission"), "Keep observing its leaves."),
+                        "difficulty": english_saved_copy(item.get("difficulty"), "Growing - two stars", 48),
+                        "health_note": english_saved_copy(item.get("health_note") or item.get("diagnosis"), "Plant clues collected."),
+                        "care_tip": english_saved_copy(item.get("care_tip") or item.get("mission"), "Keep observing its leaves."),
                         **({"confidence": max(0, min(100, item["confidence"]))} if isinstance(item.get("confidence"), int) and not isinstance(item.get("confidence"), bool) else {}),
                     })
             if not normalized_history:
@@ -1109,18 +1143,54 @@ class GardenStore:
                     if not isinstance(item, dict) or not str(item.get("species", "")).strip():
                         continue
                     species = str(item["species"]).strip()
+                    species = canonical_core_species_name(species) or species
                     if species.casefold() in seen_species:
                         continue
                     seen_species.add(species.casefold())
+                    legacy_scan_id = str(item.get("scan_id") or item.get("id") or uuid.uuid4().hex[:12])
                     normalized_history.append({
-                        "id": uuid.uuid4().hex[:12], "name": species.split()[0], "species": species,
-                        "category": category_for_species(species), "scanned_at": "",
-                        "fact": str(item.get("fact") or "A plant previously discovered in your garden."),
-                        "diagnosis": str(item.get("diagnosis") or "Plant clues collected."),
-                        "mission": str(item.get("mission") or "Keep observing its leaves."),
-                        "difficulty": str(item.get("difficulty") or "Growing · ★★"),
+                        "id": legacy_scan_id,
+                        "scan_id": legacy_scan_id,
+                        "name": str(item.get("pet_name") or species.split()[0]),
+                        "pet_name": str(item.get("pet_name") or ""),
+                        "pet_id": str(item.get("pet_id") or ""),
+                        "species": species,
+                        "species_id": species_identifier(str(item.get("species_id") or species)),
+                        "category": category_for_species(species),
+                        "scanned_at": str(item.get("scanned_at") or ""),
+                        "source": str(item.get("source") or "Offline plant guide"),
+                        "image_data": str(item.get("image_data") or "")[:2_000_000],
+                        "fact": english_saved_copy(item.get("fact"), "A plant previously discovered in your garden."),
+                        "diagnosis": english_saved_copy(item.get("diagnosis"), "Plant clues collected."),
+                        "mission": english_saved_copy(item.get("mission"), "Keep observing its leaves."),
+                        "difficulty": english_saved_copy(item.get("difficulty"), "Growing - two stars", 48),
                     })
             base["scan_history"] = normalized_history[:100]
+            saved_scan = loaded.get("last_scan")
+            if isinstance(saved_scan, dict):
+                saved_scan = dict(saved_scan)
+                saved_scan["image_data"] = str(saved_scan.get("image_data") or "")[:2_000_000]
+                canonical_name = canonical_core_species_name(str(saved_scan.get("species", "")))
+                if canonical_name:
+                    saved_scan["species"] = canonical_name
+                    saved_scan["species_id"] = species_identifier(canonical_name)
+                    if canonical_core_species_name(str(saved_scan.get("name", ""))) == canonical_name:
+                        saved_scan["name"] = canonical_name
+                for field, fallback, limit in (
+                    ("fact", "A plant has its own clues in the leaves.", 280),
+                    ("diagnosis", "Plant clues collected.", 280),
+                    ("health_note", "Plant clues collected.", 280),
+                    ("mission", "Keep observing its leaves.", 280),
+                    ("care_tip", "Check the soil before watering.", 280),
+                    ("difficulty", "Growing - two stars", 48),
+                    ("health_status", "The photo does not show enough detail to assess the plant.", 240),
+                    ("tip", "Take a bright, close photo of the leaves and stem.", 240),
+                ):
+                    if field in saved_scan:
+                        saved_scan[field] = english_saved_copy(saved_scan.get(field), fallback, limit)
+                base["last_scan"] = saved_scan
+            else:
+                base["last_scan"] = None
             decor = loaded.get("garden_decor", [])
             valid_decor = {item["id"] for item in GARDEN_DECOR}
             base["garden_decor"] = list(dict.fromkeys(item for item in decor if item in valid_decor)) if isinstance(decor, list) else []
@@ -1129,6 +1199,8 @@ class GardenStore:
             location = loaded.get("weather_location")
             if not isinstance(location, dict) or "latitude" not in location or "longitude" not in location:
                 base["weather_location"] = dict(DEFAULT_LOCATION)
+            else:
+                base["weather_location"] = resolve_saved_city(location)
             weather = loaded.get("weather")
             if not isinstance(weather, dict):
                 base["weather"] = dict(DEFAULT_WEATHER)
@@ -1314,6 +1386,7 @@ def main(page: ft.Page) -> None:
     selected_image: bytes | None = None
     selected_image_name = ""
     scan_result: dict[str, Any] | None = data.get("last_scan")
+    selected_scan: dict[str, Any] | None = None
     garden_preview_mode = "auto"
     scan_busy = False
     scan_error: str | None = None
@@ -1687,26 +1760,24 @@ def main(page: ft.Page) -> None:
             return f"{value} {'glass' if amount == 1 else 'glasses'}"
         return f"{value} {'bucket' if amount == 1 else 'buckets'}"
 
-    def watering_unit_az(unit: str) -> str:
-        return "stəkan" if unit == "glass" else "vedrə"
-
-    def plant_status_az(plant: dict[str, Any]) -> tuple[str, str, str]:
+    def plant_status(plant: dict[str, Any]) -> tuple[str, str, str]:
         water = float(plant.get("water", 0))
         sun = float(plant.get("sun", 0))
         if water < 25:
-            return "Susuzdur", "Torpaq qurudur; bitki bir az su istəyir.", RED
+            return "Thirsty", "The soil is dry; this plant may need a drink.", RED
         if water > 90:
-            return "Çox suludur", "Torpaq nəmli görünür; növbəti dəfə gözlə.", ORANGE
+            return "Too wet", "The soil still looks damp; wait before watering again.", ORANGE
         weather = get_weather()
         if weather.get("temperature") is not None and float(weather["temperature"]) >= 33 and sun >= 60:
-            return "İsti hava", "İsti və günəşli gündə torpağın nəmini yoxla.", ORANGE
+            return "Hot weather", "Check the soil on warm, sunny days.", ORANGE
         if sun < 25:
-            return "Az günəş", "Bugünkü hava proqnozu az günəş göstərir.", ORANGE
+            return "Low sunlight", "Today's forecast shows limited sunlight.", ORANGE
         if water >= 40 and sun >= 40:
-            return "İdeal", "Su və günəş vəziyyəti yaxşıdır.", GREEN
+            return "Doing well", "Water and sunlight are both in a healthy range.", GREEN
         if sun >= 65:
-            return "Günəşli", "Bu gün bol günəş proqnozlaşdırılır.", ORANGE
-        return "Böyüyür", "Kiçik addımlarla böyüməyə davam edir.", GREEN
+            return "Sunny", "The forecast brings plenty of sunlight today.", ORANGE
+        return "Growing", "Your plant is growing one small step at a time.", GREEN
+
 
     def plant_mood(plant: dict[str, Any]) -> tuple[str, str, str]:
         water = float(plant.get("water", 0))
@@ -1969,7 +2040,7 @@ def main(page: ft.Page) -> None:
                         ft.Container(left=2, top=6, content=text(stage_icon, 13)),
                     ]),
                 ),
-                text(("🏷️ " if "leaf_tags" in data.get("garden_decor", []) else "") + plant.get("name", plant.get("species", "Bitki")), 11, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
+                text(("🏷️ " if "leaf_tags" in data.get("garden_decor", []) else "") + plant.get("name", plant.get("species", "Plant")), 11, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS, text_align=ft.TextAlign.CENTER),
                 text(mood_stage_label, 9, GREEN if mood == "Thriving" else ORANGE, True, max_lines=1, text_align=ft.TextAlign.CENTER),
             ], spacing=1, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
         )
@@ -2116,7 +2187,7 @@ def main(page: ft.Page) -> None:
         weather_scene_nodes.clear()
         controls: list[ft.Control] = [
             weather_card(),
-            screen_heading("Açıq səma altında", "My Garden", "Bitkilərindən birinə toxun, onun hekayəsinə bax."),
+            screen_heading("A Little Patch of Green", "My Garden", "Tap a plant to open its profile."),
         ]
         garden_due = due_reminders(str(data.get("selected_plant_id", "")))
         if garden_due:
@@ -2351,16 +2422,16 @@ def main(page: ft.Page) -> None:
             ]),
         )
         controls.append(ft.Column([
-            ft.Row([text("Bağın", 17, DEEP_GREEN, True), app_button("+ Bitki əlavə et", lambda e: add_plant_dialog(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color="#89521D")], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ft.Row([text("Your garden", 17, DEEP_GREEN, True), app_button("+ Add plant", lambda e: add_plant_dialog(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, bgcolor="#FFF0DA", color="#89521D")], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             yard,
             ft.Row([
-                text(f"🌿 {len(data['plants'])} bitki", 12, GREEN, True),
-                text(f"💧 {data.get('dew_drops', 0)} şeh damlası", 12, BLUE, True),
+                text(f"{len(data['plants'])} plants", 12, GREEN, True),
+                text(f"Dew Drops: {data.get('dew_drops', 0)}", 12, BLUE, True),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             text(weather_tip(get_plant()), 11, "#52766A", max_lines=2),
             ft.Row([
                 text(f"{clock_now().strftime('%A, %b %d · %H:%M')}", 10, MUTED),
-                app_button("⏩ +6 saat", lambda e: fast_forward(), bgcolor="#F1F4ED", color=DEEP_GREEN),
+                app_button("Fast-forward +6 hours", lambda e: fast_forward(), bgcolor="#F1F4ED", color=DEEP_GREEN),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
         ], spacing=9))
         return ft.Column(controls, spacing=13, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
@@ -2524,7 +2595,7 @@ def main(page: ft.Page) -> None:
         profile = data.get("species_database", {}).get(species_id, {})
         if not isinstance(profile, dict) or not profile.get("scientific_name"):
             return panel(ft.Column([
-                text("Botanical Care Guide · Bitki Bələdçisi", 15, DEEP_GREEN, True),
+                text("Botanical Care Guide", 15, DEEP_GREEN, True),
                 text("This plant is not one of the three detailed Greeny Lab guides yet. Ask an adult to check a trusted plant-care source.", 11, MUTED),
             ], spacing=5), bgcolor=WHITE, padding=12)
 
@@ -2560,7 +2631,7 @@ def main(page: ft.Page) -> None:
             text("🌱 Today's botanical fact", 11, DEEP_GREEN, True), text(fact, 11, INK),
         ], spacing=5)
         return panel(ft.Column([
-            ft.Row([ft.Icon(ft.Icons.SPA_OUTLINED, color=GREEN, size=20), text("Botanical Care Guide · Bitki Bələdçisi", 14, DEEP_GREEN, True, expand=True)], spacing=7),
+            ft.Row([ft.Icon(ft.Icons.SPA_OUTLINED, color=GREEN, size=20), text("Botanical Care Guide", 14, DEEP_GREEN, True, expand=True)], spacing=7),
             text(str(profile.get("scientific_name", "Botanical name unavailable")), 11, MUTED, italic=True),
             ft.ExpansionTile(title=text("Care needs", 12, DEEP_GREEN, True), controls=[daily_care], collapsed_bgcolor=WHITE, bgcolor="#F9FBF9", tile_padding=ft.Padding.symmetric(horizontal=8, vertical=0), controls_padding=ft.Padding.all(8), maintain_state=True),
             ft.ExpansionTile(title=text("Leaf & symptom clues", 12, DEEP_GREEN, True), subtitle=text(f"{len(symptom_controls)} clues · ask an adult if unsure", 10, MUTED), controls=[symptom_guide], collapsed_bgcolor=WHITE, bgcolor="#F9FBF9", tile_padding=ft.Padding.symmetric(horizontal=8, vertical=0), controls_padding=ft.Padding.all(8), maintain_state=True),
@@ -2814,7 +2885,7 @@ def main(page: ft.Page) -> None:
         hours = float(plant.get("sunlight_hours", 0))
         need_hours = sunlight_need_for(plant)
         amount, unit, _ = water_plan(plant)
-        _, status_message, status_color = plant_status_az(plant)
+        _, status_message, status_color = plant_status(plant)
         mood, mood_icon, mood_message = plant_mood(plant)
         weather = get_weather()
         condition, _ = weather_description(weather.get("forecast_weather_code", weather.get("weather_code")))
@@ -2822,11 +2893,10 @@ def main(page: ft.Page) -> None:
         temperature_label = f"{float(temperature):.0f}°C" if temperature is not None else "--°C"
         if weather.get("is_live"):
             sunshine = weather.get("sunshine_hours")
-            sun_detail = f" · {float(sunshine):.1f} saat günəş" if sunshine is not None else ""
-            sunlight_note = f"Bugünkü proqnozla avtomatik sinxron: {condition}, {temperature_label}{sun_detail}."
+            sun_detail = f" ({float(sunshine):.1f} sunlight hours)" if sunshine is not None else ""
+            sunlight_note = f"Auto-synced with today's forecast: {condition}, {temperature_label}{sun_detail}."
         else:
-            sunlight_note = "Günəş göstəricisi canlı hava proqnozu ilə avtomatik yenilənəcək."
-        unit_label = watering_unit_az(unit)
+            sunlight_note = "Sunlight updates automatically from the live weather forecast."
         water_warning = water >= 95
         reaction_label = text(plant_reactions.get(plant["id"], "Happy to see you!"), 11, DEEP_GREEN, True)
         motion_node = ft.Container(
@@ -2862,8 +2932,8 @@ def main(page: ft.Page) -> None:
         sprite_controls: list[ft.Control] = [motion_node, water_splash, sparkle_node, bubble_node]
         profile_header = ft.Row([
             app_button("×", lambda e: close_plant_overlay(), bgcolor="#EAF3E4", color=DEEP_GREEN),
-            text("BITKİ PROFİLİ", 10, GREEN, True),
-            app_button("Bağa qayıt", lambda e: navigate_to(0), icon=ft.Icons.ARROW_BACK_ROUNDED, bgcolor="#FFF0DA", color="#89521D"),
+            text("PLANT PROFILE", 10, GREEN, True),
+            app_button("Back to garden", lambda e: navigate_to(0), icon=ft.Icons.ARROW_BACK_ROUNDED, bgcolor="#FFF0DA", color="#89521D"),
         ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         controls: list[ft.Control] = [
             ft.Container(
@@ -2874,14 +2944,14 @@ def main(page: ft.Page) -> None:
                 content=ft.Stack(controls=sprite_controls),
             ),
             ft.Column([
-                text(plant.get("name", "Bitki"), 25, DEEP_GREEN, True, text_align=ft.TextAlign.CENTER),
+                text(plant.get("name", "Plant"), 25, DEEP_GREEN, True, text_align=ft.TextAlign.CENTER),
                 text(f"{mood_icon} {mood}  ·  {status_message}", 12, status_color, True, text_align=ft.TextAlign.CENTER),
-                text(f"{plant.get('species', 'Bitki')}  ·  {CATEGORY_LABELS.get(plant.get('category', 'potted'), 'Bitki')}", 11, MUTED, text_align=ft.TextAlign.CENTER),
+                text(f"{plant.get('species', 'Plant')}  ·  {CATEGORY_LABELS.get(plant.get('category', 'potted'), 'Plant')}", 11, MUTED, text_align=ft.TextAlign.CENTER),
                 text(mood_message, 11, "#52766A", text_align=ft.TextAlign.CENTER),
             ], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
             watering_screen(plant),
             app_button(
-                f"Suvar  ·  {amount:g} {unit_label}" if amount else "Bu gün su bəsdir",
+                f"Water: {formatted_amount(amount, unit)}" if amount else "Enough water for today",
                 lambda e, pid=plant["id"]: water_plant(pid),
                 icon=ft.Icons.WATER_DROP_OUTLINED,
                 bgcolor="#1CA9CC",
@@ -2890,15 +2960,15 @@ def main(page: ft.Page) -> None:
             ),
             text("I've had enough water today—too much water can hurt my roots!" if water_warning else weather_tip(plant), 11, RED if water_warning else "#52766A", max_lines=2),
             panel(ft.Column([
-                ft.Row([text("Günəş", 14, DEEP_GREEN, True), text(f"{sun:.0f}%", 16, ORANGE, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                ft.Row([text("Sunlight", 14, DEEP_GREEN, True), text(f"{sun:.0f}%", 16, ORANGE, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 progress_bar(sun, meter_color(sun, water=False)),
-                text(f"{min(hours, need_hours):.1f} / {need_hours:g} saatlıq gündəlik ehtiyac", 12, MUTED),
+                text(f"{min(hours, need_hours):.1f} / {need_hours:g} hour daily need", 12, MUTED),
                 text(sunlight_note, 11, "#698075", max_lines=3),
             ], spacing=8), bgcolor="#FFF9E8", padding=13),
             botanical_care_guide(plant),
             care_path_view(plant),
             ft.Row([
-                app_button("✏️ Adını dəyiş", lambda e, pid=plant["id"]: rename_plant(pid), bgcolor="#EEF6E7", color=DEEP_GREEN, expand=True),
+                app_button("Rename", lambda e, pid=plant["id"]: rename_plant(pid), bgcolor="#EEF6E7", color=DEEP_GREEN, expand=True),
                 app_button("🌱 Growth notes", lambda e, pid=plant["id"]: journal_dialog(pid), bgcolor="#FFF0DA", color="#89521D", expand=True),
             ]),
             journal_panel(plant),
@@ -3304,48 +3374,231 @@ def main(page: ft.Page) -> None:
             controls.extend(reminder_card(reminder) for reminder in shown_reminders)
         return ft.Column(controls, spacing=12, scroll=ft.ScrollMode.AUTO, expand=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
-    def scan_history_detail(entry: dict[str, Any]) -> None:
-        plant = {"name": entry.get("name", "Mystery plant"), "species": entry.get("species", "Mystery plant"), "category": entry.get("category", "potted")}
+    def scan_photo_or_sprite(record: dict[str, Any], width: int, height: int) -> ft.Control:
+        plant = {
+            "name": record.get("pet_name") or record.get("name", "Plant"),
+            "species": record.get("species", "Plant"),
+            "category": record.get("category", "potted"),
+        }
+        encoded = str(record.get("image_data") or "")
+        if encoded.startswith("data:image/") and "," in encoded:
+            encoded = encoded.split(",", 1)[1]
+        if encoded:
+            try:
+                photo_bytes = base64.b64decode(encoded, validate=True)
+                return ft.Image(
+                    src=photo_bytes,
+                    width=width,
+                    height=height,
+                    fit=ft.BoxFit.CONTAIN,
+                    filter_quality=ft.FilterQuality.HIGH,
+                    cache_width=width * 2,
+                    cache_height=height * 2,
+                    semantics_label=f"Scanned photo of {plant['species']}",
+                    error_content=plant_sprite(plant, width, height),
+                )
+            except (ValueError, TypeError):
+                pass
+        return plant_sprite(plant, width, height)
+
+    def scan_record_time(record: dict[str, Any]) -> str:
         try:
-            scanned_time = datetime.fromisoformat(str(entry.get("scanned_at", ""))).strftime("%b %d, %Y · %H:%M")
+            return datetime.fromisoformat(str(record.get("scanned_at", ""))).strftime("%b %d, %Y · %H:%M")
         except (TypeError, ValueError):
-            scanned_time = "Earlier discovery"
+            return "Earlier discovery"
+
+    def persist_scan_result(result: dict[str, Any]) -> None:
+        nonlocal scan_result
+        result.setdefault("scan_id", uuid.uuid4().hex[:12])
+        result.setdefault("scanned_at", clock_now().isoformat())
+        if selected_image:
+            try:
+                result["image_data"] = base64.b64encode(prepare_image(selected_image)).decode("ascii")
+            except PlantScanError:
+                result.setdefault("image_data", "")
+        if len(str(result.get("image_data") or "")) > 2_000_000:
+            result["image_data"] = ""
+
+        species = str(result.get("species", "Mystery plant"))
+        scan_id = str(result["scan_id"])
+        record = {
+            "id": scan_id,
+            "scan_id": scan_id,
+            "name": str(result.get("pet_name") or species.split()[0]),
+            "pet_name": str(result.get("pet_name") or ""),
+            "pet_id": str(result.get("pet_id") or ""),
+            "species": species,
+            "species_id": species_identifier(str(result.get("species_id") or species)),
+            "category": str(result.get("category") or category_for_species(species)),
+            "scanned_at": str(result["scanned_at"]),
+            "source": str(result.get("source") or scan_source),
+            "image_data": str(result.get("image_data") or "")[:2_000_000],
+            "fact": str(result.get("fact") or "A plant has its own clues in the leaves."),
+            "diagnosis": str(result.get("diagnosis") or result.get("health_note") or "Plant clues collected."),
+            "mission": str(result.get("mission") or result.get("care_tip") or "Keep observing its leaves."),
+            "difficulty": str(result.get("difficulty") or "Growing - two stars"),
+            "health_note": str(result.get("health_note") or result.get("diagnosis") or "Plant clues collected."),
+            "care_tip": str(result.get("care_tip") or result.get("mission") or "Check the soil before watering."),
+        }
+        confidence = result.get("confidence")
+        if isinstance(confidence, int) and not isinstance(confidence, bool):
+            record["confidence"] = max(0, min(100, confidence))
+        history = data.setdefault("scan_history", [])
+        existing_index = next((index for index, item in enumerate(history) if str(item.get("scan_id") or item.get("id")) == scan_id), None)
+        if existing_index is None:
+            history.insert(0, record)
+        else:
+            history[existing_index] = record
+        del history[100:]
+        scan_result = result
+        data["last_scan"] = dict(result)
+        store.save()
+
+    def clear_selected_scan(e: Any = None) -> None:
+        nonlocal selected_scan
+        selected_scan = None
+
+    def open_scan_result(scan_record: dict[str, Any]) -> None:
+        nonlocal selected_scan
+        selected_scan = dict(scan_record)
+        record = selected_scan
+        saved_pet_id = str(record.get("pet_id") or "")
+        saved_pet = next((item for item in data.get("plants", []) if str(item.get("id")) == saved_pet_id), None)
+        name_field: ft.TextField | None = None
+        add_button: ft.Control | None = None
+
+        def close_result(e: Any = None) -> None:
+            page.pop_dialog()
+            clear_selected_scan()
+
+        content: list[ft.Control] = [
+            ft.Row([
+                ft.Container(
+                    width=116,
+                    height=128,
+                    bgcolor="#E8F5E9",
+                    border_radius=22,
+                    alignment=ft.Alignment.CENTER,
+                    content=scan_photo_or_sprite(record, 108, 120),
+                ),
+                ft.Column([
+                    text(str(record.get("species", "Plant")), 17, GREEN, True, max_lines=2),
+                    text(scan_record_time(record), 11, MUTED),
+                    text(str(record.get("difficulty", "Growing - two stars")), 11, ORANGE, True),
+                    text(
+                        f"Visual match · {record['confidence']}%"
+                        if isinstance(record.get("confidence"), int) and not isinstance(record.get("confidence"), bool)
+                        else "Offline plant guide",
+                        11,
+                        GREEN if isinstance(record.get("confidence"), int) else MUTED,
+                        True,
+                    ),
+                ], spacing=6, expand=True),
+            ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            panel(ft.Column([
+                text("Plant clue", 13, DEEP_GREEN, True),
+                text(str(record.get("fact", "A plant has its own clues in the leaves.")), 12, INK),
+                text("Health notes", 13, DEEP_GREEN, True),
+                text(str(record.get("health_note") or record.get("diagnosis") or "Plant clues collected."), 12, INK),
+                text("Little mission", 13, DEEP_GREEN, True),
+                text(str(record.get("care_tip") or record.get("mission") or "Check the soil before watering."), 12, INK),
+            ], spacing=6), bgcolor="#F9FBF9", padding=12),
+        ]
+
+        if saved_pet:
+            content.append(text(f"Pet name · {saved_pet.get('name', '')}", 12, DEEP_GREEN, True))
+            add_button = app_button(
+                "Open plant profile",
+                lambda e, plant_id=saved_pet_id: (close_result(), open_plant(plant_id)),
+                icon=ft.Icons.SPA_OUTLINED,
+                expand=True,
+            )
+        else:
+            name_field = ft.TextField(label="Pet name", max_length=24, autofocus=True)
+            name_field.error_text = "Enter a unique name to continue."
+
+            def name_error() -> str | None:
+                normalized = " ".join((name_field.value or "").split()).casefold()
+                if not normalized:
+                    return "Enter a name for your new pet."
+                used_names = {
+                    " ".join(str(plant.get("name", "")).split()).casefold()
+                    for plant in data.get("plants", [])
+                    if str(plant.get("name", "")).strip()
+                }
+                if normalized in used_names:
+                    return "This name is already in use. Please choose another name."
+                return None
+
+            def add_named_plant(e: Any) -> None:
+                error = name_error()
+                if error:
+                    name_field.error_text = error
+                    page.update()
+                    return
+                name = " ".join((name_field.value or "").split())
+                close_result()
+                add_scanned_plant(name, record)
+
+            def validate_name(e: Any = None) -> None:
+                error = name_error()
+                name_field.error_text = error
+                add_button.disabled = bool(error)
+                add_button.bgcolor = "#DCE6DA" if error else GREEN
+                add_button.color = "#8A9B8D" if error else WHITE
+                add_button.elevation = 0 if error else 2
+                page.update()
+
+            add_button = app_button("Name and add as a new pet", add_named_plant, icon=ft.Icons.ADD_CIRCLE_OUTLINE, expand=True, disabled=True)
+            name_field.on_change = validate_name
+            content.extend([
+                text("Give this plant a unique name to add it to your garden.", 12, MUTED),
+                name_field,
+            ])
+
+        def dismiss_result(e: Any = None) -> None:
+            clear_selected_scan()
+
+        actions = [add_button] if add_button else []
         page.show_dialog(ft.AlertDialog(
-            modal=True,
-            title=text(entry.get("name", "Plant discovery"), 21, DEEP_GREEN, True),
-            content=ft.Column([
-                ft.Row([
-                    ft.Container(width=94, height=106, bgcolor="#E8F5E9", border_radius=20, alignment=ft.Alignment.CENTER,
-                                 content=plant_sprite(plant, 88, 98)),
-                    ft.Column([
-                        text(entry.get("species", "Mystery plant"), 15, GREEN, True),
-                        text(scanned_time, 11, MUTED),
-                        text(entry.get("difficulty", "Growing · ★★"), 11, ORANGE, True),
-                        text(f"Visual match · {entry['confidence']}%", 11, GREEN, True) if isinstance(entry.get("confidence"), int) and not isinstance(entry.get("confidence"), bool) else text("Offline care guide", 11, MUTED),
-                    ], spacing=5, expand=True),
-                ], spacing=12),
-                panel(ft.Column([
-                    text("Plant clue", 13, DEEP_GREEN, True),
-                    text(entry.get("fact", "A new plant discovered in the garden."), 12, INK),
-                    text("Health notes", 13, DEEP_GREEN, True),
-                    text(entry.get("health_note") or entry.get("diagnosis", "Plant clues collected."), 12, INK),
-                    text("Little mission", 13, DEEP_GREEN, True),
-                    text(entry.get("care_tip") or entry.get("mission", "Keep observing its leaves."), 12, INK),
-                ], spacing=6), bgcolor="#F9FBF9", padding=12),
-            ], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO, height=390),
-            actions=[app_button("Close", lambda e: page.pop_dialog())],
+            modal=False,
+            title=ft.Row([
+                ft.Column([
+                    text(str(record.get("pet_name") or record.get("name") or record.get("species", "Plant")), 20, DEEP_GREEN, True),
+                    text("Plant scan result", 11, MUTED),
+                ], spacing=1, expand=True),
+                ft.IconButton(icon=ft.Icons.CLOSE_ROUNDED, tooltip="Close scan result", on_click=close_result),
+            ], vertical_alignment=ft.CrossAxisAlignment.START),
+            content=ft.Column(content, width=330, height=380, spacing=10, scroll=ft.ScrollMode.AUTO),
+            actions=actions,
             actions_alignment=ft.MainAxisAlignment.END,
+            on_dismiss=dismiss_result,
+            shape=ft.RoundedRectangleBorder(radius=24),
+            bgcolor=WHITE,
+            barrier_color="#990D1B12",
         ))
 
+    def close_scan_result_on_keyboard(e: ft.KeyboardEvent) -> None:
+        if selected_scan is not None and str(e.key).casefold() in {"escape", "esc"}:
+            page.pop_dialog()
+            clear_selected_scan()
+
+    def close_scan_result_on_back(e: ft.ViewPopEvent) -> None:
+        if selected_scan is not None:
+            page.pop_dialog()
+            clear_selected_scan()
+
+    page.on_keyboard_event = close_scan_result_on_keyboard
+    page.on_view_pop = close_scan_result_on_back
+
     def scan_history_card(entry: dict[str, Any]) -> ft.Control:
-        plant = {"name": entry.get("name", "Mystery plant"), "species": entry.get("species", "Mystery plant"), "category": entry.get("category", "potted")}
         try:
             scanned_time = datetime.fromisoformat(str(entry.get("scanned_at", ""))).strftime("%b %d · %H:%M")
         except (TypeError, ValueError):
             scanned_time = "Earlier discovery"
         card = panel(ft.Row([
             ft.Container(width=58, height=62, bgcolor="#E8F5E9", border_radius=16, alignment=ft.Alignment.CENTER,
-                         content=plant_sprite(plant, 54, 58)),
+                         content=scan_photo_or_sprite(entry, 54, 58)),
             ft.Column([
                 text(entry.get("name", "Mystery plant"), 14, DEEP_GREEN, True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
                 text(entry.get("species", "Plant discovery"), 11, GREEN, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
@@ -3353,7 +3606,7 @@ def main(page: ft.Page) -> None:
             ], spacing=3, expand=True),
             ft.Icon(ft.Icons.CHEVRON_RIGHT_ROUNDED, color=GREEN, size=22),
         ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=10, bgcolor=WHITE, margin=ft.Margin.only(bottom=7))
-        card.on_click = lambda e, item=entry: scan_history_detail(item)
+        card.on_click = lambda e, item=entry: open_scan_result(item)
         card.ink = True
         return card
 
@@ -3390,21 +3643,6 @@ def main(page: ft.Page) -> None:
                 text(scan_error, 12, MUTED),
                 app_button(retry_label, retry_action, bgcolor="#E8F5E9", color=DEEP_GREEN, expand=True),
             ], spacing=8), bgcolor="#FFF9E9", padding=13))
-        elif scan_result:
-            confidence = scan_result.get("confidence")
-            confidence_text = f"Visual match · {int(confidence)}%" if isinstance(confidence, (int, float)) and not isinstance(confidence, bool) else "Plant guide match"
-            health_note = scan_result.get("health_note") or scan_result.get("diagnosis", "Plant clues collected.")
-            care_tip = scan_result.get("care_tip") or scan_result.get("mission", "Keep observing the plant gently.")
-            controls.append(panel(ft.Column([
-                ft.Row([text("🌟 Latest plant clue", 17, DEEP_GREEN, True), text(scan_source, 10, GREEN, True)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-                text(scan_result.get("species", "Mystery plant"), 19, GREEN, True),
-                text(confidence_text, 11, ORANGE, True),
-                text(f"Care level · {scan_result.get('difficulty', 'Growing · ★★')}", 11, ORANGE, True),
-                text(f"✨ {scan_result.get('fact', '')}", 12, INK),
-                text(f"💚 {health_note}", 12, DEEP_GREEN, True),
-                text(f"🎯 Quick tip: {care_tip}", 12, MUTED, max_lines=3),
-                app_button("Add to My Garden · +50 XP", lambda e: add_scanned_plant(), icon=ft.Icons.ADD_CIRCLE_OUTLINE, expand=True),
-            ], spacing=7), bgcolor=WHITE, padding=14))
 
         controls.append(ft.Row([
             text("Scanned Plants History", 19, DEEP_GREEN, True),
@@ -3496,7 +3734,7 @@ def main(page: ft.Page) -> None:
                     ft.CircleAvatar(content=ft.Icon(ft.Icons.PERSON_ROUNDED, color=WHITE, size=28), bgcolor=GREEN, radius=28),
                     ft.Column([
                         text(f"{data.get('xp', 0)} Care Points", 16, DEEP_GREEN, True),
-                        text(f"🔥 {data.get('streak', 0)} day care streak · 💧 {data.get('dew_drops', 0)} Dew Drops", 12, MUTED),
+                        text(f"Dew Drops: {data.get('dew_drops', 0)}", 12, BLUE, True),
                     ], spacing=3, expand=True),
                 ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 app_button("Achievements & badges", lambda e: (page.pop_dialog(), show_badges()), icon=ft.Icons.EMOJI_EVENTS, bgcolor="#FFF8E1", color=DEEP_GREEN, expand=True),
@@ -3587,6 +3825,7 @@ def main(page: ft.Page) -> None:
         *,
         water_gain: float | None = None,
         starting_water: float | None = None,
+        show_feedback: bool = True,
     ) -> str | None:
         sync_environment()
         plant = get_plant(plant_id)
@@ -3618,12 +3857,19 @@ def main(page: ft.Page) -> None:
             if "plant_detective" not in data["unlocked_badges"]:
                 data["unlocked_badges"].append("plant_detective")
             discovered_name = str((scan_result or {}).get("species") or plant.get("species", "Mystery plant")).strip()
+            scan_id = str((scan_result or {}).get("scan_id") or uuid.uuid4().hex[:12])
             history_entry = {
-                "id": uuid.uuid4().hex[:12],
-                "name": discovered_name.split()[0] if discovered_name else "Mystery plant",
+                "id": scan_id,
+                "scan_id": scan_id,
+                "name": str((scan_result or {}).get("pet_name") or (discovered_name.split()[0] if discovered_name else "Mystery plant")),
+                "pet_name": str((scan_result or {}).get("pet_name") or ""),
+                "pet_id": str((scan_result or {}).get("pet_id") or plant.get("id", "")),
                 "species": discovered_name or "Mystery plant",
+                "species_id": species_identifier(str((scan_result or {}).get("species_id") or discovered_name)),
                 "category": category_for_species(discovered_name),
-                "scanned_at": clock_now().isoformat(),
+                "scanned_at": str((scan_result or {}).get("scanned_at") or clock_now().isoformat()),
+                "source": str((scan_result or {}).get("source") or "Offline plant guide"),
+                "image_data": str((scan_result or {}).get("image_data") or "")[:2_000_000],
                 "fact": str((scan_result or {}).get("fact") or "A new plant discovered in the garden."),
                 "diagnosis": str((scan_result or {}).get("diagnosis") or "Plant clues collected."),
                 "mission": str((scan_result or {}).get("mission") or "Keep observing its leaves."),
@@ -3634,8 +3880,13 @@ def main(page: ft.Page) -> None:
             confidence = (scan_result or {}).get("confidence")
             if isinstance(confidence, int) and not isinstance(confidence, bool):
                 history_entry["confidence"] = max(0, min(100, confidence))
-            data.setdefault("scan_history", []).insert(0, history_entry)
-            del data["scan_history"][100:]
+            scan_history = data.setdefault("scan_history", [])
+            existing_scan_index = next((index for index, entry in enumerate(scan_history) if str(entry.get("scan_id") or entry.get("id")) == scan_id), None)
+            if existing_scan_index is None:
+                scan_history.insert(0, history_entry)
+            else:
+                scan_history[existing_scan_index] = history_entry
+            del scan_history[100:]
             known = {item.casefold() for item in data.get("discovered_plants", [])}
             if discovered_name.casefold() not in known and len(data.get("discovered_plants", [])) < 20:
                 data.setdefault("discovered_plants", []).append(discovered_name)
@@ -3666,7 +3917,8 @@ def main(page: ft.Page) -> None:
             message += " " + streak_message
         store.save()
         refresh()
-        show_snack("Badge unlocked: " + ", ".join(unlocked) + " 🎉" if unlocked else message)
+        if show_feedback:
+            show_snack("Badge unlocked: " + ", ".join(unlocked) + " 🎉" if unlocked else message)
 
         return path_result
 
@@ -4112,7 +4364,7 @@ def main(page: ft.Page) -> None:
                 watering_frequency_field.error_text = "Choose a number from 1 to 30 days."
                 page.update()
                 return
-            species_id = species_identifier(species)
+            species_id = species_identifier(species.strip())
             core_definition = next((item for item in REFERENCE_PLANTS if item["species_id"] == species_id), None)
             category = str(core_definition["category"] if core_definition else (category_field.value or category_for_species(species)))
             plant_id = uuid.uuid4().hex[:10]
@@ -4183,26 +4435,20 @@ def main(page: ft.Page) -> None:
             actions_alignment=ft.MainAxisAlignment.END,
         ))
 
-    def add_scanned_plant() -> None:
-        nonlocal reminder_filter_id
-        if not scan_result:
-            return
-        species = scan_result.get("species", "Mystery plant")
-        species_id = str(scan_result.get("species_id") or species_identifier(species))
-        category = str(scan_result.get("category") or category_for_species(species))
+    def add_scanned_plant(plant_name: str, result: dict[str, Any]) -> None:
+        nonlocal reminder_filter_id, active_plant_id, scan_result
+        species = str(result.get("species", "Mystery plant")).strip()
+        species_id = species_identifier(str(result.get("species_id") or species))
+        category = str(result.get("category") or category_for_species(species))
         if category not in CATEGORY_LABELS:
             category = category_for_species(species)
-        existing = next((plant for plant in data["plants"] if str(plant.get("species_id") or species_identifier(str(plant.get("species", "")))) == species_id), None)
-        if existing:
-            open_plant(str(existing["id"]))
-            show_snack(f"{existing.get('name', species)} is already in your garden. Its scan is saved! 🌱")
-            return
         core_definition = next((item for item in REFERENCE_PLANTS if item["species_id"] == species_id), None)
         plant_id = uuid.uuid4().hex[:10]
-        plant = {
+        now = clock_now()
+        pet = {
             "id": plant_id,
-            "name": str(core_definition["name"] if core_definition else species.split()[0]),
-            "species": species,
+            "name": plant_name,
+            "species": str(core_definition["species"] if core_definition else species),
             "species_id": species_id,
             "category": category,
             "watering_frequency_days": default_watering_frequency_days(category),
@@ -4215,20 +4461,46 @@ def main(page: ft.Page) -> None:
             "journal": [],
             "quiz_date": "",
             "quiz_answered": False,
-            "last_environment_at": clock_now().isoformat(),
-            "planted_at": clock_now().isoformat(),
+            "last_environment_at": now.isoformat(),
+            "planted_at": now.isoformat(),
+            "last_scanned_at": now.isoformat(),
         }
-        ensure_species_profile(data.setdefault("species_database", {}), plant)
-        initialize_care_path(plant, data.get("species_database"))
-        data["plants"].append(plant)
+        ensure_species_profile(data.setdefault("species_database", {}), pet)
+        initialize_care_path(pet, data.get("species_database"))
+        data["plants"].append(pet)
+        result["pet_id"] = plant_id
+        result["pet_name"] = plant_name
+        result["source"] = result.get("source") or scan_source
+        scan_result = result
+        data["last_scan"] = dict(result)
+
+        today = now.date().isoformat()
+        data.setdefault("reminders", []).append({
+            "id": uuid.uuid4().hex[:10],
+            "title": f"Check {plant_name}'s soil",
+            "time": "09:00",
+            "repeat": "daily",
+            "target": "selected",
+            "plant_id": plant_id,
+            "enabled": True,
+            "created": today,
+            "due_date": today,
+            "next_due_date": today,
+            "last_done": "",
+        })
+
+        # Keep the scan journal, care points, and growth-path logic on the new profile.
+        care_action("scan", plant_id, show_feedback=False)
+        award_xp(50)
+        unlock_badges()
         data["selected_plant_id"] = plant_id
         reminder_filter_id = plant_id
         data["reminder_filter_id"] = plant_id
-        award_xp(50)
-        unlock_badges()
+        active_plant_id = plant_id
         store.save()
-        navigate_to(0)
-        show_snack(f"{species} joined your yard! +50 XP 🌱")
+        navigate_to(1)
+        show_snack(f"{plant_name} joined your garden! +50 XP 🌱")
+
 
     def on_file_result(e: ft.FilePickerResultEvent) -> None:
         nonlocal selected_image, selected_image_name, scan_result, scan_error, scan_error_kind, journal_pending_photo
@@ -4282,7 +4554,7 @@ def main(page: ft.Page) -> None:
         facts = profile.get("fun_facts", [])
         if facts:
             result["fact"] = facts[clock_now().date().toordinal() % len(facts)]
-        lower = filename.casefold().translate(str.maketrans({"ı": "i", "ə": "e", "ş": "s", "ç": "c", "ğ": "g", "ö": "o", "ü": "u"}))
+        lower = filename.casefold().translate(str.maketrans({chr(305): "i", chr(601): "e", chr(351): "s", chr(231): "c", chr(287): "g", chr(246): "o", chr(252): "u"}))
         for symptom in profile.get("symptom_guide", []):
             if any(keyword in lower for keyword in symptom.get("keywords", [])):
                 result["diagnosis"] = f"Possible clue: {symptom['clue']} — {symptom['cause']}"
@@ -4336,9 +4608,9 @@ def main(page: ft.Page) -> None:
             page.run_task(scan_plant, None, True)
 
         options = [
-            ("aloe_vera", "🌵 Aloe Vera · Aloye"),
-            ("tomato", "🍅 Tomato · Pomidor"),
-            ("rose", "🌹 Rose · Qızılgül"),
+            ("aloe_vera", "Aloe Vera"),
+            ("tomato", "Tomato"),
+            ("rose", "Rose"),
         ]
         page.show_dialog(ft.AlertDialog(
             modal=True,
@@ -4413,37 +4685,10 @@ def main(page: ft.Page) -> None:
         result.setdefault("difficulty", "Growing · ★★")
         result.setdefault("fact", "Every plant has its own clues in the leaves.")
         result.setdefault("source", scan_source)
-        scan_result = result
-        data["last_scan"] = result
         scan_busy = False
-        recognized_id = str(result.get("species_id") or species_identifier(result.get("species", "")))
-        current_id = str(data.get("selected_plant_id") or "")
-        checkpoint_id = str(data.get("pending_scan_plant_id") or "")
-        matching_plants = [plant for plant in data.get("plants", []) if str(plant.get("species_id") or species_identifier(str(plant.get("species", "")))) == recognized_id]
-        matched_plant = next((plant for plant in matching_plants if str(plant.get("id")) == current_id), None) or (matching_plants[0] if matching_plants else None)
-        if checkpoint_id:
-            expected_plant = next((plant for plant in data.get("plants", []) if str(plant.get("id")) == checkpoint_id), None)
-            if expected_plant and str(expected_plant.get("species_id") or species_identifier(str(expected_plant.get("species", "")))) != recognized_id:
-                store.save()
-                refresh()
-                show_snack(f"This looks like {result.get('species')}, but the open checkpoint is for {expected_plant.get('name')}. Its path is unchanged.", color="#496A80")
-                return
-            matched_plant = expected_plant or matched_plant
-        if matched_plant is None:
-            store.save()
-            refresh()
-            show_snack(f"{result.get('species')} identified. Add it to your garden to start its care path.", color="#496A80")
-            return
-        target_plant_id = str(matched_plant["id"])
-        data.pop("pending_scan_plant_id", None)
-        path_result = care_action("scan", target_plant_id)
+        persist_scan_result(result)
         refresh()
-        if path_result in {"checkpoint_cleared", "mastery_unlocked"}:
-            if path_result == "checkpoint_cleared":
-                path_reveal_pending.add(target_plant_id)
-            open_plant(target_plant_id)
-            if path_result == "checkpoint_cleared":
-                page.run_task(animate_path_reveal, target_plant_id)
+        open_scan_result(result)
 
     def add_reminder_dialog() -> None:
         title_field = ft.TextField(label="Reminder name", value="Water my plant", max_length=36)
